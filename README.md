@@ -2,7 +2,8 @@
 
 A browser playtester for Commander goldfishing. It ships with six cEDH decks (Krark, the Thumbless +
 Sakashima of a Thousand Faces, Kefka, Court Mage, Nephilim Epochal, Q, Stacking the Deck, Kodama of the
-East Tree + Sakashima, and Cmdr. Troi, Outgoing Empath) and plays any deck you import. There is also a
+East Tree + Sakashima, and Cmdr. Troi, Outgoing Empath), three casual decks for Troi to play against, and plays
+any deck you import. There is also a
 Python simulator for the Krark deck. The plan is to grow the playtester
 into a general engine where card behaviour lives in per-card scripts and anything unscripted can
 still be played by hand.
@@ -96,6 +97,16 @@ chips show library and hand, and the hand counter in the top bar adjusts the tar
   Dramatic Reversal, the counterspells (Mana Drain's mana included), Spark Double, Quantum
   Misalignment's rebound and Reality Shift's manifest are scripted. The built-in list guesses the
   basics at eight Islands and eight Mountains; an imported list keeps your own split.
+- **The casual decks (Y'shtola, Pantlaza Dinosaurs, Miirym Dragons):** when you play Troi, the three
+  opponents play these lists, one each, so Troi copies their real spells. They are also decks of their
+  own under **Switch deck**. Scripted: Y'shtola's drain and end-step draw, life-gain drains (Vito,
+  Enduring Tenacity, Sheoldred, Kambal), Mindcrank with the Bloodchief Ascension loop, The One Ring,
+  Bolas's Citadel, Pantlaza's discover, Etali casting your top card and one from each opponent's deck,
+  the Dinosaur and Dragon cost reducers, enter triggers (Miirym, Lathliss, Terror of the Peaks, The
+  Great Henge and more), Panharmonicon, Parallel Lives, attack and combat-damage triggers, enrage with
+  the Polyraptor loop, Welcome to Jurassic Park, Monster Manual's adventure, the land searches and the
+  removal. Effects on an opponent's board are logged for you to apply by hand. The basics split in
+  these lists is a guess, and Pantlaza and Miirym were taken as the commanders.
 
 Imported decks get the same rules help for their modeled cards. A mono-red Zada list is covered: Zada,
 Hedron Grinder copies a spell aimed only at it for each other creature you control, so the cantrips,

@@ -18,6 +18,10 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 KNOWN = {
     "Blood Crypt": "shock land: pays 2 life or enters tapped", "Steam Vents": "shock land", "Watery Grave": "shock land", "Breeding Pool": "shock land",
+    "Godless Shrine": "shock land", "Hallowed Fountain": "shock land", "Sacred Foundry": "shock land", "Stomping Ground": "shock land", "Temple Garden": "shock land",
+    "Haven of the Spirit Dragon": "its colours only pay for Dragons", "Maelstrom of the Spirit Dragon": "its colours only pay for Dragons",
+    "Secluded Courtyard": "its colours only pay for the chosen type", "Unclaimed Territory": "its colours only pay for the chosen type",
+    "Sunken Ruins": "its coloured mana is a {U/B} filter ability",
     "Chrome Mox": "colour comes from the imprinted card", "Mox Amber": "colour comes from your legends",
     "Return the Favor": "cost includes the {1} spree mode for copying",
     "Kefka, Court Mage // Kefka, Ruler of Ruin": "flying is on the back face",
