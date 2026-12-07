@@ -108,6 +108,12 @@ chips show library and hand, and the hand counter in the top bar adjusts the tar
   removal. Effects on an opponent's board are logged for you to apply by hand. The basics split in
   these lists is a guess, and Pantlaza and Miirym were taken as the commanders.
 
+**Answering opponents' spells.** With *Play opponents' turns at random* on and a counter or copy spell in your
+hand (Counterspell, Mana Drain, Narset's Reversal, Reverberate and the like), passing the turn steps through
+each opponent's turn, as it does with Troi out. The spells their turn rolls become real cards from their deck
+and go on the stack one at a time when you press the turn button. Counter them, copy them (your copy resolves
+for you), or let them resolve for the opponent. The log drawer has a switch to turn this off.
+
 Imported decks get the same rules help for their modeled cards. A mono-red Zada list is covered: Zada,
 Hedron Grinder copies a spell aimed only at it for each other creature you control, so the cantrips,
 pumps and threaten effects (Traitorous Greed adds RR per copy) multiply across your Goblins. Both

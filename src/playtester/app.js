@@ -698,7 +698,7 @@ async function cleanupDiscard() {
   return true;
 }
 async function nextTurn() {
-  if (S.oppTurn != null) return endOppTurn();
+  if (S.oppTurn != null) return S.oppPlan && S.oppPlan.length ? oppCastNext() : endOppTurn();
   if (S.stack.length) { toast("Resolve or clear the stack before passing the turn.", "warn"); return; }
   if (S.loseAt === S.turn) {   // Final Fortune's delayed trigger at this turn's end step
     pendingArt = "Final Fortune";
@@ -713,7 +713,7 @@ async function nextTurn() {
   if (!(await cleanupDiscard())) { dropSnapshot(); return; }   // closing the discard sheet keeps the turn going
   endTurn();
   const extra = (S.extra || []).shift();
-  if (!extra && troiOut() && aliveOpps().length) { S.oppQueue = aliveOpps(); beginOppTurn(); render(); saveLocal(); return; }   // act on each opponent's turn
+  if (!extra && oppWindows() && aliveOpps().length) { S.oppQueue = aliveOpps(); beginOppTurn(); render(); saveLocal(); return; }   // act on each opponent's turn
   await passToYou(extra, false);
 }
 /* your turn begins: oppsDone when the opponents' turns were played one by one */
@@ -946,6 +946,7 @@ function orderPref() { try { return JSON.parse(localStorage.getItem("krark-playt
 
 function trig(eff, extra = {}) { return { id: S.nextId++, kind: "trigger", eff, ...extra }; }
 function stackLabel(it) {
+  if (it.oppCast) return `Opponent ${it.owner + 1}: ${short(it.name)}`;
   if (it.kind === "trigger") return TRIG[it.eff].label(it) + (it.copied ? " (copy)" : "");
   const tg = it.target ? " → " + targetLabel(it.target) : "";
   if (it.kind === "copy") return `Copy of ${short(it.name)}${tg}`;
@@ -1300,7 +1301,8 @@ async function resolveAll() {
   if (guard >= 400) toast("Stopped after 400 resolutions. Press again to keep going.", "warn");
 }
 async function resolveItem(it) {
-  if (it.adventure) await resolveAdventure(it);
+  if (it.oppCast) await resolveOppSpell(it);
+  else if (it.adventure) await resolveAdventure(it);
   else if (it.kind === "trigger") await resolveTrigger(it);
   else if (isSpell(it.name)) await resolveSpell(it);
   else await resolvePermanent(it);
@@ -1569,6 +1571,7 @@ async function counterFromStack(source) {
 }
 function removeFromStack(it, to) {
   S.stack = S.stack.filter(x => x !== it);
+  if (it.oppCast) { if (to === "hand") { const o = S.opp[it.owner]; o.hand++; (o.cards = o.cards || []).push(it.name); } log("opponent's spell", { opp: it.owner + 1, c: short(it.name), to: to === "hand" ? "their hand" : "their graveyard" }); return; }
   if (it.kind !== "spell" || it.qcopy || it.oppCard) return;
   if (to === "hand") S.hand.push(it.name);
   else if (to === "ex" || it.from === "flashback" || it.from === "harmonize") S.ex.push({ n: it.name });
@@ -3917,13 +3920,56 @@ function beginOppTurn() {
   for (const p of S.bf) if ((C[ident(p)] || {}).otherUntap && p.tapped && !p.frog) { p.tapped = false; woke.push(short(p.name)); }   // Bender's Waterskin
   if (o.lib > 0) { o.lib--; o.hand++; oppDrew2(i, 1, false); }
   log("opponent's turn", { opp: i + 1, hand: o.hand, untapped: woke.length ? woke : undefined });
-  toast(`Opponent ${i + 1}'s turn (${o.hand} cards in hand). Activate Troi or act at instant speed, then end their turn.`, "win");
+  if (simOpps) planOppTurn(i);
+  toast(`Opponent ${i + 1}'s turn (${o.hand} cards in hand)${S.oppPlan && S.oppPlan.length ? `. They will cast ${S.oppPlan.length} spell${S.oppPlan.length === 1 ? "" : "s"}: press the turn button to see each one` : ""}. Act at instant speed, then end their turn.`, "win");
+}
+/* stepping through opponents' turns without Troi: when you hold a counter or copy spell and the simulation is on */
+let stepOpps = true;
+try { stepOpps = localStorage.getItem("cge-opp-steps") !== "off"; } catch (e) { /* default on */ }
+const ANSWERS = ["Narset's Reversal", "See Double", "Tempt with Mayhem", "Mana Drain", "Arcane Denial", "Theoretical Duplication", "Nix", "Rewind", "Unwind"];
+function holdsAnswer() { return S.hand.some(n => { const c = C[n] || {}; return (c.k === "instant" || c.flash) && (c.protect || c.copier || ANSWERS.includes(n)); }); }
+function oppWindows() { return troiOut() || (simOpps && stepOpps && holdsAnswer()); }
+/* their turn is simulated as it starts, and the spells it rolled become real cards from their hand, cast one at a time */
+function planOppTurn(i) {
+  const o = S.opp[i];
+  oppCards(i);
+  const sim = simulateOpponents([i]);
+  S.oppSim = sim; S.oppPlanned = i;
+  const plan = [];
+  for (const k of ((sim.opps[0] || {}).spells || [])) {
+    const castable = (o.cards || []).filter(n => C[n] && !isLandCard(n) && !C[n].protect && !C[n].copier);   // they don't fire counters into an empty stack
+    const kind = castable.filter(n => cardTypes(n).includes("creature") === (k === "creature"));
+    const pool = kind.length ? kind : castable;
+    if (!pool.length) break;
+    const n = pool[Math.floor(rnd() * pool.length)];
+    o.cards.splice(o.cards.indexOf(n), 1);
+    plan.push(n);
+  }
+  S.oppPlan = plan;
+  if (plan.length) log("opponent's plan", { opp: i + 1, spells: plan.length });
+}
+async function oppCastNext() {
+  if (S.stack.length) { toast("Resolve the stack before they cast their next spell.", "warn"); return; }
+  snapshotUndo();
+  const i = S.oppTurn, n = S.oppPlan.shift();
+  S.stack.push({ id: S.nextId++, kind: "spell", name: n, oppCast: true, owner: i });
+  log("opponent casts", { opp: i + 1, c: short(n) });
+  toast(`Opponent ${i + 1} casts ${short(n)}. Respond with an instant (counter it, copy it), or resolve it.`, "win");
+  render(); saveLocal();
+}
+async function resolveOppSpell(it) {
+  const c = C[it.name] || {}, i = it.owner;
+  log("resolve", { c: `opponent ${i + 1}'s ${short(it.name)}`, note: "it resolves for them" });
+  if (cardTypes(it.name).includes("creature") && S.theoDup === turnKey()) theoDupCopy(it.name);
+  if (c.wheel || c.tgt || /Swords|Path to|Vindicate|Void Rend|Anguished|Rollick|Dismember|Gift|Beast Within|Chaos Warp|Cyclonic|Farewell|Blasphemous|Toxic Deluge/.test(it.name))
+    toast(`Opponent ${i + 1}'s ${short(it.name)} resolved. If it hits you or your permanents, apply that by hand.`, "warn");
 }
 async function endOppTurn() {
   if (S.stack.length) { toast("Resolve or clear the stack before ending their turn.", "warn"); return; }
   snapshotUndo();
   const i = S.oppTurn;
-  S.oppSim = simOpps ? simulateOpponents([i]) : null;
+  if (S.oppPlanned !== i) S.oppSim = simOpps ? simulateOpponents([i]) : null;   // a planned turn was simulated as it began
+  S.oppPlanned = null; S.oppPlan = null;
   casualAfterSim(S.oppSim);
   await afterOpponents();
   S.pool = emptyPool(); S.rpool = [];
@@ -4191,13 +4237,13 @@ async function troiSpell(name, it) {
     log("Aetherize", { returned: att.length ? att.map(permLabel) : "the attacking creatures (opponents' are untracked)" });
   } else if (name === "Arcane Denial" || name === "Mana Drain") {
     const pick = await counterFromStack(name);
-    const mine = pick && typeof pick === "object" && pick.kind !== "trigger";
+    const mine = pick && typeof pick === "object" && pick.kind !== "trigger" && !pick.oppCast;
     if (name === "Arcane Denial") {
       (S.delayed = S.delayed || []).push({ turn: S.turn + 1, n: mine && pick.kind === "spell" ? 3 : 1, from: "Arcane Denial" });
-      if (!mine) { const o = S.opp[S.oppTurn ?? S.target]; o.hand += 2; o.lib = Math.max(0, o.lib - 2); }
+      if (!mine) { const o = S.opp[pick && pick.oppCast ? pick.owner : S.oppTurn ?? S.target]; o.hand += 2; o.lib = Math.max(0, o.lib - 2); }
       log("Arcane Denial", { note: mine ? "you draw three at your next upkeep (one, plus up to two for your countered spell)" : "you draw one at your next upkeep; the opponent draws two" });
     } else {
-      let mv = mine ? ((C[pick.name] || {}).mv || 0) + (pick.x || 0) : null;
+      let mv = mine || (pick && pick.oppCast) ? ((C[pick.name] || {}).mv || 0) + (pick.x || 0) : null;
       if (mv == null) {
         const box = document.createElement("div"); box.className = "form";
         box.innerHTML = `<label for="drainMv">Mana value of the countered spell</label><input id="drainMv" type="number" min="0" value="3" inputmode="numeric">`;
@@ -4237,6 +4283,7 @@ async function troiSpell(name, it) {
     const p = await pickSpell(name, isSpell, true);
     if (!p) return;
     if (p.opp) { await copySpell(p.opp, name); const o = S.opp[S.oppTurn ?? S.target]; o.hand++; log("Narset's Reversal", { note: `${short(p.opp)} went back to its owner's hand` }); return; }
+    if (p.item.oppCast) { await copySpell(p.item.name, name); removeFromStack(p.item, "hand"); return; }
     await copySpell(p.item.name, name, 1, { mode: p.item.mode, target: p.item.target, target2: p.item.target2 });
     removeFromStack(p.item, "hand");
     log("Narset's Reversal", { returned: stackLabel(p.item) });
@@ -5885,7 +5932,7 @@ function render() {
   if (!S) return;
   for (const [n, c] of Object.entries(S.extraCards || {})) if (!C[n]) C[n] = c;
   $("turnNo").textContent = S.phase === "mull" ? "Opening hand" : S.oppTurn != null ? `Opponent ${S.oppTurn + 1}'s turn` : `Turn ${S.turn}`;
-  document.querySelectorAll("[data-act=next]").forEach(b => { b.textContent = S.oppTurn != null ? `⟳ End opponent ${S.oppTurn + 1}'s turn` : "⟳ Next turn"; });
+  document.querySelectorAll("[data-act=next]").forEach(b => { b.textContent = S.oppTurn == null ? "⟳ Next turn" : S.oppPlan && S.oppPlan.length ? `⟳ Opponent ${S.oppTurn + 1} casts a spell (${S.oppPlan.length} left)` : `⟳ End opponent ${S.oppTurn + 1}'s turn`; });
   const inf = S.inf || {}, show = (k, v) => inf[k] ? "∞" : v;
   $("storm").textContent = show("storm", S.storm);
   // Ral counts instants and sorceries you cast this turn (his loyalty when he flips), which differs from storm
@@ -6337,6 +6384,8 @@ document.addEventListener("keydown", ev => {   // R resolves the top of the stac
 $("optHold").checked = holdPriority; $("optAsk").checked = askOrder;
 $("optSim").checked = simOpps;
 $("optSim").onchange = e => { simOpps = e.target.checked; setPref("cge-sim-opps", simOpps ? "on" : "off"); };
+$("optSteps").checked = stepOpps;
+$("optSteps").onchange = e => { stepOpps = e.target.checked; setPref("cge-opp-steps", stepOpps ? "on" : "off"); };
 $("optOne").checked = autoOne;
 $("optOne").onchange = e => { autoOne = e.target.checked; setPref("cge-auto-one", autoOne ? "on" : "off"); };
 $("optHold").onchange = e => { holdPriority = e.target.checked; setPref("krark-playtest-hold", holdPriority ? "on" : "off"); };
