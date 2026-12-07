@@ -1,8 +1,8 @@
 # Cardgame engine
 
-A browser playtester for Commander goldfishing. It ships with five cEDH decks (Krark, the Thumbless +
-Sakashima of a Thousand Faces, Kefka, Court Mage, Nephilim Epochal, Q, Stacking the Deck, and Kodama of the
-East Tree + Sakashima) and plays any deck you import. There is also a
+A browser playtester for Commander goldfishing. It ships with six cEDH decks (Krark, the Thumbless +
+Sakashima of a Thousand Faces, Kefka, Court Mage, Nephilim Epochal, Q, Stacking the Deck, Kodama of the
+East Tree + Sakashima, and Cmdr. Troi, Outgoing Empath) and plays any deck you import. There is also a
 Python simulator for the Krark deck. The plan is to grow the playtester
 into a general engine where card behaviour lives in per-card scripts and anything unscripted can
 still be played by hand.
@@ -85,6 +85,17 @@ chips show library and hand, and the hand counter in the top bar adjusts the tar
   also has earthbending (Badgermole Cub and The Legend of Kyoshi), both Tezzerets' loyalty abilities,
   Lotus Bloom's suspend, Summoner's Pact's upkeep payment, Memory Jar, Fight Rigging's hideaway,
   Aphetto Alchemist's morph, Talon Gates' phasing, and the land, untap and bounce abilities.
+- **Cmdr. Troi, Outgoing Empath:** while you control Troi, passing the turn plays each opponent's turn
+  one at a time. Your permanents stay tapped, Bender's Waterskin untaps, and you act at instant speed
+  until you end that turn. Each opponent plays one of the other built-in decks and holds real cards
+  from it. When Troi's ability resolves, an opponent with a spell in hand takes the offer at the chance
+  you set (50% to start) and casts their most expensive spell. You get a copy of it, and a copy of a
+  permanent spell becomes your token. If they decline, you draw. You can also name the spell they cast
+  or have them decline. Marvin borrows Troi's and the untappers' abilities, and both Bracers copy
+  abilities. Twinning Staff adds a copy to every copy effect. Intruder Alarm, Unstoppable Plan,
+  Dramatic Reversal, the counterspells (Mana Drain's mana included), Spark Double, Quantum
+  Misalignment's rebound and Reality Shift's manifest are scripted. The built-in list guesses the
+  basics at eight Islands and eight Mountains; an imported list keeps your own split.
 
 Imported decks get the same rules help for their modeled cards. A mono-red Zada list is covered: Zada,
 Hedron Grinder copies a spell aimed only at it for each other creature you control, so the cantrips,
