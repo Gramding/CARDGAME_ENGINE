@@ -366,12 +366,12 @@ function restrictedOk(r, ctx) {
   return r.kind === "type" ? k.k === "creature" && (k.ty || []).includes(r.type) : !!k.leg;
 }
 /* creatures can't use {T} abilities the turn they arrive, unless something gave them haste */
-function hasHaste(p) { return p.hasteTurn === S.turn || !!p.earth || (!!(C[ident(p)] || {}).haste && !backUp(p)) || equipOn(p).some(q => C[ident(q)].eqHaste); }
+function hasHaste(p) { return p.hasteTurn === S.turn || !!p.earth || S.bf.some(q => !q.frog && (ident(q) === "Samut, Hazoret's Champion" || (p.token && ident(q) === "Brudiclad, Telchor Engineer"))) || (!!(C[ident(p)] || {}).haste && !backUp(p)) || equipOn(p).some(q => C[ident(q)].eqHaste); }
 function sick(p) { return isCreatureP(p) && p.etbTurn === S.turn && !hasHaste(p); }
 function isManaSource(p, ctx) {
   if (p.tapped || !sourceColors(p, ctx)) return false;
   if (ident(p) === "Springleaf Drum" && !drumCreature()) return false;
-  if (sick(p)) return false;
+  if (sick(p) && !elixirOn()) return false;   // Thousand-Year Elixir: abilities as though they had haste
   return true;
 }
 /* Blood Moon and Magus of the Moon: nonbasic lands are Mountains, so they tap for R and lose their other abilities */
@@ -444,7 +444,11 @@ function bestFetchTarget(f, color) {
 function enterLand(name, opts = {}) {
   const c = C[name] || {}, p = { uid: S.nextId++, name, tapped: !!c.etb_tapped || (!!c.town && S.turn > 3), etbTurn: S.turn };   // Starting Town: untapped on turns 1 to 3
   if (c.etbForest) p.tapped = !S.bf.some(q => landTypesP(q).includes("F"));   // Castle Garenbrig, Shifting Woodland
-  if (name === "Turbulent Wilderness") p.tapped = S.turn < 4;   // opponents have eight lands from about your fourth turn
+  if (name === "Turbulent Wilderness" || c.opp8) p.tapped = S.turn < 4;   // opponents have eight lands from about your fourth turn
+  if (c.snarl) p.tapped = !S.hand.some(n => [...landTypes(n)].some(t => c.snarl.includes(t)));   // reveal an Island or Mountain from hand
+  if (c.check) p.tapped = !S.bf.some(q => [...landTypesP(q)].some(t => c.check.includes(t)));   // Sulfur Falls
+  if (c.basics2) p.tapped = S.bf.filter(q => isBasic(ident(q)) && isLandP(q)).length < 2;   // Scorched Geyser
+  if (c.slow) p.tapped = S.bf.filter(isLandP).length < 2;   // Stormcarved Coast
   if (opts.asLand) p.asLand = true;
   if (opts.byKodama) p.byKodama = opts.byKodama;
   if (c.shock) { if (opts.shock === false) p.tapped = true; else { S.life -= 2; p.paidLife = 2; } }
@@ -600,7 +604,8 @@ function startTurn(opponents) {
   S.ashlingRes = 0;
   S.oppSim = opponents && simOpps ? simulateOpponents() : null;   // their turns happen before your untap step
   if (S.phased && S.phased.length) { S.bf.push(...S.phased); S.phased = []; }   // Talon Gates: phased-out creatures come back in the untap step
-  for (const p of S.bf) if (ident(p) !== "Mana Vault" && !(C[ident(p)] || {}).nountap) p.tapped = false;   // Mana Vault and Grim Monolith stay tapped unless you pay {4}
+  const alarm = S.bf.some(q => ident(q) === INTRUDER && !q.frog);   // Intruder Alarm: creatures don't untap
+  for (const p of S.bf) if (ident(p) !== "Mana Vault" && !(C[ident(p)] || {}).nountap && !(alarm && isCreatureP(p))) p.tapped = false;   // Mana Vault and Grim Monolith stay tapped unless you pay {4}
   const vaults = S.bf.filter(p => ident(p) === "Mana Vault" && p.tapped);
   if (vaults.length) { S.life -= vaults.length; log("Mana Vault", { life: -vaults.length, note: "tapped at draw step" }); }
   for (const p of S.bf) if (ident(p) === REMORA) S.stack.push(trig("remora", { src: p.uid }));   // cumulative upkeep
@@ -675,6 +680,7 @@ async function cleanupDiscard() {
   return true;
 }
 async function nextTurn() {
+  if (S.oppTurn != null) return endOppTurn();
   if (S.stack.length) { toast("Resolve or clear the stack before passing the turn.", "warn"); return; }
   if (S.loseAt === S.turn) {   // Final Fortune's delayed trigger at this turn's end step
     pendingArt = "Final Fortune";
@@ -684,13 +690,20 @@ async function nextTurn() {
   }
   snapshotUndo();
   kodamaEndStep();   // Memory Jar's hands come back at the end step, before cleanup
+  troiEndStep();     // Unstoppable Plan
   if (!(await cleanupDiscard())) { dropSnapshot(); return; }   // closing the discard sheet keeps the turn going
   endTurn();
   const extra = (S.extra || []).shift();
-  if (!extra) for (const o of S.opp) if (o.lib > 0) { o.lib--; o.hand++; }   // opponents only draw when they get a turn
-  startTurn(!extra);
+  if (!extra && troiOut() && aliveOpps().length) { S.oppQueue = aliveOpps(); beginOppTurn(); render(); saveLocal(); return; }   // act on each opponent's turn
+  await passToYou(extra, false);
+}
+/* your turn begins: oppsDone when the opponents' turns were played one by one */
+async function passToYou(extra, oppsDone) {
+  if (!extra && !oppsDone) for (const o of S.opp) if (o.lib > 0) { o.lib--; o.hand++; }   // opponents only draw when they get a turn
+  startTurn(!extra && !oppsDone);
   await afterOpponents();
   await kodamaUpkeep();
+  await troiUpkeep();
   await miracleCheck();
   await sagaLore();
   if (extra) { log("extra turn", { from: extra.from }); if (extra.lose) S.loseAt = S.turn; toast(`Extra turn from ${extra.from}.${extra.lose ? " You lose at its end step." : ""}`, "warn"); render(); }
@@ -725,14 +738,14 @@ const OPP_SIM = {
 let simOpps = true;
 try { simOpps = localStorage.getItem("cge-sim-opps") !== "off"; } catch (e) { /* default on */ }
 function rollFrom(table) { let r = rnd() * table.reduce((a, [, w]) => a + w, 0); for (const [k, w] of table) { if (r < w) return k; r -= w; } return table[0][0]; }
-function simulateOpponents() {
+function simulateOpponents(only) {
   const has = n => S.bf.filter(p => ident(p) === n && !p.frog);
   const watch = ["Rhystic Study", REMORA, "Esper Sentinel", "Smothering Tithe", "Tataru Taru", "Gleaming Splendor", "The Queen of Dale", "The Cabbage Merchant", LOTHO];
   const out = { opps: [], got: {}, paid: {}, recruits: 0, watched: watch.some(n => has(n).length) };
   const gain = (src, what, n = 1) => { out.got[src] = out.got[src] || {}; out.got[src][what] = (out.got[src][what] || 0) + n; };
   const taxed = src => { if (rnd() < (OPP_SIM.pay[src] || 0)) { out.paid[src] = (out.paid[src] || 0) + 1; return false; } return true; };
   const alive = aliveOpps();
-  for (const i of alive) {
+  for (const i of only || alive) {
     // their hand: a land drop, then spells while they have cards (cantrips refill it), then cleanup
     const o = S.opp[i], want = rollFrom(OPP_SIM.spells), spells = [];
     if (o.hand > 0 && rnd() < OPP_SIM.landDrop) o.hand--;
@@ -1190,6 +1203,11 @@ async function cast(name, zone, opts = {}) {
   if (oppCard) item.oppCard = true;   // Ragavan's card: it goes back to its owner's graveyard
   if (opts.dash) item.dash = true;
   if (opts.morph) item.morph = true;
+  if (opts.overload) item.overload = true;
+  if (name === "See Double") {
+    item.mode = (await openSheet("See Double: choose one (both if an opponent has eight or more cards in their graveyard)", null, [["Copy target spell", "spell", "primary"], ["Token copy of target creature", "token"], ["Both", "both"]])) || "spell";
+    if (item.mode !== "spell") item.target = await chooseCreature(name, "creature");
+  }
   if (add.discard) for (const d of add.discard) { const i = S.hand.indexOf(d); if (i >= 0) S.hand.splice(i, 1); toGy(d); }
   if (opts.back) item.back = true;
   if (opts.evoke) item.evoke = true;
@@ -1216,6 +1234,7 @@ async function cast(name, zone, opts = {}) {
   if (why) ev.note = why.trim();
   log("cast", ev);
   if (S.unfailable === true && !quiet) { S.unfailable = "asked"; await unfailablePrompt(); if (S.phase === "over") return true; }
+  if (S.oppTurn != null && !below && !instantSpeed(name)) toast(`${short(name)} is sorcery speed and it's opponent ${S.oppTurn + 1}'s turn. Logged anyway.`, "warn");
   if (below && !instantSpeed(name)) toast(`${short(name)} is sorcery speed. Fine if you have flash from Borne Upon a Wind or Emergence Zone.`, "warn");
   render();
   await putTriggers(trigs, `${short(name)} was cast`);
@@ -1267,6 +1286,7 @@ async function resolveSpell(it) {
   if ((C[it.name] || {}).pact) (S.pacts = S.pacts || []).push({ turn: S.turn + 1, name: it.name, cost: C[it.name].pact });   // pay at your next upkeep or lose
   if (it.kind === "spell" && !it.qcopy && !it.oppCard) {   // a copy from Q stops existing; Ragavan's card goes to its owner
     if (it.from === "flashback" || it.from === "harmonize" || it.name === "Eldritch Evolution") S.ex.push({ n: it.name });
+    else if ((C[it.name] || {}).rebound && it.from === "hand") { S.ex.push({ n: it.name, rebound: S.turn + 1 }); log("rebound", { c: short(it.name), note: "cast it again free at your next upkeep" }); }
     else if (it.name === "Green Sun's Zenith") { S.lib.push(it.name); shuffle(S.lib); log("shuffle", { c: "Green Sun's Zenith", note: "shuffled into the library" }); }
     else toGy(it.name);
   }
@@ -1314,6 +1334,7 @@ async function pushAbility(eff, extra = {}) {
   S.stack.push(it);
   if (empty && !holdPriority) it.auto = true;
   log("activate", { c: TRIG[eff].label(it) });
+  if (it.src != null) await bracersCopy(it);   // Battlemage's and Illusionist's Bracers
   render(); await settle();
   if (S.stack.includes(it)) toast(`${TRIG[eff].label(it)}: on the stack. Respond or resolve it.`);
 }
@@ -1502,18 +1523,20 @@ async function copyFromStack(source, abilities) {
     if (more && $("copySame") && $("copySame").checked) S.copyAuto = { ...(S.copyAuto || {}), [source]: { id: pick.id, kind: pick.kind, name: pick.name, eff: pick.eff } };
   }
   if (pick.kind === "trigger") S.stack.push({ ...pick, id: S.nextId++, copied: true });
-  else { S.stack.push({ id: S.nextId++, kind: "copy", name: pick.name, mode: pick.mode, target: pick.target, target2: pick.target2 }); S.turnStats.copies++; }
-  log("copy", { c: short(source), of: stackLabel(pick) });
+  else for (let k = 0; k <= twinning(); k++) { S.stack.push({ id: S.nextId++, kind: "copy", name: pick.name, mode: pick.mode, target: pick.target, target2: pick.target2 }); S.turnStats.copies++; }   // Twinning Staff: one more
+  log("copy", { c: short(source), of: stackLabel(pick), twinning: pick.kind !== "trigger" && twinning() || undefined });
   if (pick.kind !== "trigger") await putTriggers(magecraftItems(), `copy of ${short(pick.name)}`);
+  return pick;
 }
 async function counterFromStack(source) {
   const cands = [...S.stack].reverse();
-  if (!cands.length) { log("effect", { c: short(source), note: "used on an opponent's spell or ability" + (C[source].bird ? "; they get a 2/2 Bird" : "") }); return; }
+  if (!cands.length) { log("effect", { c: short(source), note: "used on an opponent's spell or ability" + (C[source].bird ? "; they get a 2/2 Bird" : "") }); return "opp"; }
   const pick = await stackPicker(`${short(source)}: what does it hit?`, cands, [["Counter it", "go", "primary"], ["An opponent's spell or ability", "opp"]]);
-  if (!pick || typeof pick !== "object") { log("effect", { c: short(source), note: "used on an opponent's spell or ability" }); return; }
+  if (!pick || typeof pick !== "object") { log("effect", { c: short(source), note: "used on an opponent's spell or ability" }); return "opp"; }
   removeFromStack(pick, source === "Force of Negation" ? "ex" : "gy");
   log("counter", { c: short(source), hit: stackLabel(pick) });
   if (C[source].bird && pick.kind !== "trigger") { const b = { uid: S.nextId++, name: BIRD, token: true, tapped: false, etbTurn: S.turn }; S.bf.push(b); log("token", { of: "Bird", note: `${short(source)} countered your own spell` }); }
+  return pick;
 }
 function removeFromStack(it, to) {
   S.stack = S.stack.filter(x => x !== it);
@@ -1671,6 +1694,7 @@ async function etb(p) {   // things that happen as it enters; ETB triggers go on
     log("enchant", { c: "Wild Growth", on: permLabel(land) });
   }
   await kodamaAsEnters(p);
+  await troiAsEnters(p);
 }
 /* Sakashima copies another creature you control and keeps its own "no legend rule" ability;
    Phyrexian Metamorph copies any artifact or creature. Both pick as they enter. */
@@ -1834,6 +1858,7 @@ async function resolveEffects(name, n, opts) {
   if (c.wheel) for (let i = 0; i < n; i++) await wheelHands(name);
   if (Q_SPELLS.includes(name)) for (let i = 0; i < n; i++) await qSpell(name, opts || {});
   if (KODAMA_SPELLS.includes(name)) for (let i = 0; i < n; i++) await kodamaSpell(name, opts || {});
+  if (TROI_SPELLS.includes(name)) for (let i = 0; i < n; i++) await troiSpell(name, opts || {});
 }
 const KEFKA_SPELLS = ["Beseech the Mirror", "Chain of Vapor", "Commandeer", "Demonic Consultation", "Essence Flux", "Final Fortune", "Fire Covenant", "Flashback",
   "Reanimate", "Redirect Lightning", "Saw in Half", "Snuff Out", "Tainted Pact", "Toxic Deluge", "Unsubstantiate", "Yawgmoth's Will"];
@@ -1896,7 +1921,7 @@ function giveAway(p, why) {   // an opponent gains control; the card waits in ex
 async function legendRule() {   // Sakashima turns it off; otherwise keep one of each legendary name
   if (sakaOut()) return;
   const byName = {};
-  for (const p of S.bf) { const k = ident(p); if ((C[ident(p)] || {}).leg && !p.asLand) (byName[k] = byName[k] || []).push(p); }
+  for (const p of S.bf) { const k = ident(p); if ((C[ident(p)] || {}).leg && !p.asLand && !p.nonLegend) (byName[k] = byName[k] || []).push(p); }
   for (const [n, ps] of Object.entries(byName)) {
     if (ps.length < 2) continue;
     const keep = await pickPerm(`Legend rule: keep which ${short(n)}?`, ps, "Keep it", null, n) || ps[0];
@@ -2226,6 +2251,7 @@ async function resolveKefkaTrigger(it) {
 function combatLabel() { const st = S.combat && S.combat.turn === S.turn ? S.combat.step : null; return st === "declare" ? "⚔ Attack" : st === "damage" ? "⚔ Damage" : st === "done" ? "⚔ Combat done" : "⚔ Combat"; }
 async function combat() {
   if (S.phase !== "play") return;
+  if (S.oppTurn != null) { toast(`It's opponent ${S.oppTurn + 1}'s turn: no combat for you now.`, "warn"); return; }
   if (S.stack.length) { toast("Resolve the stack first.", "warn"); return; }
   const cb = S.combat && S.combat.turn === S.turn ? S.combat : null;
   if (cb && cb.step === "done") { toast("You already had combat this turn.", "warn"); return; }
@@ -2240,6 +2266,8 @@ async function combat() {
       if (["Loyal Apprentice", "Siege-Gang Lieutenant"].includes(ident(p)) && commanderOut()) for (let i = 0; i < m; i++) items.push(trig("lieutenant", { src: p.uid, name: ident(p) }));   // Lieutenant
       if (p.name === IRMA || ident(p) === IRMA) for (let i = 0; i < m; i++) items.push(trig("irma", { src: p.uid }));
       if (ident(p) === RIGGING) for (let i = 0; i < m; i++) items.push(trig("rigging", { src: p.uid }));
+      if (ident(p) === "Brudiclad, Telchor Engineer") for (let i = 0; i < m; i++) items.push(trig("brudiclad", { src: p.uid }));
+      if (ident(p) === "Sting, the Glinting Dagger") { const t = S.bf.find(q => q.uid === p.on); if (t) items.push(trig("sting", { src: p.uid, target: t.uid, label: permLabel(t) })); }
     }
     for (let i = 0; i < (S.tezEmblem || 0); i++) items.push(trig("robot"));
     log("combat", { step: "beginning of combat", triggers: items.length || undefined });
@@ -2573,6 +2601,7 @@ function costReduction(name) {
   for (const p of S.bf) {
     if (p.frog) continue;
     if (ident(p) === "Ruby Medallion" && cardColors(name).includes("R")) r++;
+    else if (ident(p) === "Sapphire Medallion" && cardColors(name).includes("U")) r++;
     else if (ident(p) === "Cloud Key" && p.keyType && cardTypes(name).includes(p.keyType)) r++;
   }
   return r;
@@ -2996,6 +3025,7 @@ async function sparkOf(name, p, ev) {
 async function resolveZadaTrigger(it) {
   const e = it.eff, src = S.bf.find(q => q.uid === it.src);
   if (KODAMA_TRIGS.includes(e)) return resolveKodamaTrigger(it, src);
+  if (TROI_TRIGS.includes(e)) return resolveTroiTrigger(it, src);
   if (e === "pyro") makeTokens([[ELEMENTAL, 1]], PYRO);
   else if (e === "etbtok") makeTokens((C[it.name] || {}).etbTokens || [], it.name);
   else if (e === "tokens") makeTokens(it.tokens, it.name);
@@ -3023,6 +3053,7 @@ async function resolveZadaTrigger(it) {
 async function resolveZadaAbility(it, src) {
   const e = it.eff;
   if (e.startsWith("abKd")) return resolveKodamaAbility(it, src);
+  if (e.startsWith("abTr")) return resolveTroiAbility(it, src);
   if (e === "abKrenko") {
     const k = S.bf.filter(q => isCreatureP(q) && typesOf(q).includes("Goblin")).length;
     makeTokens([[GOBLIN, k]], KRENKO);
@@ -3161,6 +3192,7 @@ function enterItems(p) {
     if (qi === KODAMA && q !== p && p.byKodama !== q.uid) add("kodama", { mv, name: label, ent: p.uid });   // it triggers even with nothing in hand: you can respond (Quirion Ranger, Meloku) and fill it
     if (qi === CURIO && !art) add("curio", { ent: p.uid, kinds: permKinds(p), name: label });
     if (qi === TEZ_CAP && art && isPW(q)) add("tezCap");
+    if (qi === INTRUDER && isCreatureP(p)) add("alarm");
     if (land) {
       if (qi === AESI) add("aesi");
       if (qi === "Lotus Cobra") add("cobra");
@@ -3508,8 +3540,12 @@ const KODAMA_ACTS = ["kArbor", "kAlch", "kFaceUp", "kSpeaker", "kRanger", "kBree
   "kStaff1", "kStaff2", "kStaff3", "kStaff4", "kRoutes", "kRoutesDraw", "kTezS1", "kTezSX", "kTezS5", "kTezC0", "kTezC3", "kTezC7", "kBaxter", "kBaxterDraw", "kEnclave",
   "kCastle", "kVein", "kFountDraw", "kFountFish", "kFountTreasure", "kOboro", "kShift", "kTalon", "kSaucer", "kSaucerDraw", "kCave"];
 function kodamaButtons(p, btns) {
-  const id = ident(p), free = !p.tapped, ready = free && !sick(p), land = !mooned(p);
-  if (p.faceDown) { btns.unshift(["Turn face up for {U} (morph)", "kFaceUp", "primary"]); return; }
+  const id = ident(p), free = !p.tapped, ready = free && (!sick(p) || elixirOn()), land = !mooned(p);
+  if (p.faceDown) {
+    if (!p.manifest) btns.unshift(["Turn face up for {U} (morph)", "kFaceUp", "primary"]);
+    else if (cardTypes(p.name).includes("creature")) btns.unshift([`Turn face up for {${C[p.name].c}} (manifested creature)`, "kFaceUp", "primary"]);
+    return;
+  }
   if (p.frog) return;
   const pw = (label, v) => { if (p.pwTurn !== S.turn) btns.unshift([label, v]); };
   if (id === "Arbor Elf" && ready) btns.unshift(["{T}: untap target Forest", "kArbor", "primary"]);
@@ -3564,7 +3600,7 @@ async function kodamaPermAct(p, v) {
     return l;
   };
   if (v === "kFaceUp") {
-    if (!pay({ g: 0, U: 1 }, "Turning it face up")) return false;
+    if (!pay(p.manifest ? parseCost(C[p.name].c) : { g: 0, U: 1 }, "Turning it face up")) return false;
     p.faceDown = false; log("morph", { c: short(p.name), note: "turned face up" });
   } else if (v === "kArbor" || v === "kAlch" || v === "kSpeaker" || v === "kTezC0") {
     const perms = v === "kArbor" ? S.bf.filter(q => landTypesP(q).includes("F")) : v === "kSpeaker" ? S.bf.filter(q => q !== p) : S.bf.filter(q => isArtifactP(q) || isCreatureP(q));
@@ -3723,6 +3759,476 @@ async function kodamaPermAct(p, v) {
   }
   return true;
 }
+/* ------------------------------------------------------------------ Cmdr. Troi and opponents' turns
+   Troi's ability works only on an opponent's turn, so while you control it (or Marvin borrowing it) passing the
+   turn walks through each opponent's turn: S.oppTurn is whose turn it is, your permanents stay tapped (Bender's
+   Waterskin untaps), and you act at instant speed until you end their turn. Each opponent plays one of the other
+   built-in decks and holds real cards from it, so Troi's offer has a spell to copy: they take it when they hold
+   a nonland card and a roll against your "they take it" chance succeeds, casting their most expensive spell.
+   The deck's activated abilities live in TABILS so Marvin can borrow the creature ones and the Bracers can copy them. */
+const TROI = "Cmdr. Troi, Outgoing Empath", MARVIN = "Marvin, Murderous Mimic", TWINNING = "Twinning Staff", INTRUDER = "Intruder Alarm";
+const MYR = "Phyrexian Myr Token", APE = "Ape Token", FROGLIZ = "Frog Lizard Token";
+C[MYR] = { n: MYR, s: "Phyrexian Myr", k: "creature", kt: ["artifact", "creature"], c: "U", pt: [2, 1], ty: ["Phyrexian", "Myr"], token: 1 };
+C[APE] = { n: APE, s: "Ape", k: "creature", c: "G", pt: [3, 3], ty: ["Ape"], token: 1 };
+C[FROGLIZ] = { n: FROGLIZ, s: "Frog Lizard", k: "creature", c: "G", pt: [3, 3], ty: ["Frog", "Lizard"], token: 1 };
+Object.assign(TFX, {
+  "Magic Damper": { untap: 1, pump: 1, note: "hexproof until end of turn" }, "Octopus Form": { untap: 1, pump: 1, note: "hexproof until end of turn" },
+  "Shore Up": { untap: 1, pump: 1, note: "hexproof until end of turn" }, "Refocus": { untap: 1, draw: 1 },
+});
+Object.assign(TRIG, {
+  abTrOffer:  { nm: "Troi", src: TROI, rank: 6, label: it => `${short(it.name || TROI)}: opponent ${it.opp + 1} may cast a spell free; you copy it, or you draw` },
+  abTrUntap:  { nm: "Untap", rank: 6, label: it => `${short(it.name)}: untap ${it.label}` },
+  abTrTap:    { nm: "Tap", rank: 6, label: it => `${short(it.name)}: ${it.label}` },
+  abTrCopy:   { nm: "Copy", rank: 6, label: it => `${short(it.name)}: copy ${it.label}` },
+  abTrNote:   { nm: "Ability", rank: 6, label: it => `${short(it.name)}: ${it.label}` },
+  alarm:      { nm: "Intruder Alarm", src: INTRUDER, rank: 3, label: () => "Intruder Alarm: a creature entered, untap all creatures" },
+  sting:      { nm: "Sting", src: "Sting, the Glinting Dagger", rank: 3, label: it => `Sting: untap ${it.label}` },
+  brudiclad:  { nm: "Brudiclad", src: "Brudiclad, Telchor Engineer", rank: 4, label: () => "Brudiclad: a 2/1 Myr, then your other tokens may become copies of one" },
+  vizier:     { nm: "Vizier", src: "Vizier of Tumbling Sands", rank: 5, label: () => "Vizier of Tumbling Sands: cycled, untap target permanent" },
+});
+const TROI_TRIGS = ["alarm", "sting", "brudiclad", "vizier"];
+const leg = q => !!(C[ident(q)] || {}).leg && !q.nonLegend;
+function twinning() { return S.bf.filter(q => ident(q) === TWINNING && !q.frog).length; }
+function elixirOn() { return S.bf.some(q => ident(q) === "Thousand-Year Elixir" && !q.frog); }
+function turnKey() { return S.oppTurn != null ? `o${S.turn}.${S.oppTurn}` : `y${S.turn}`; }
+/* ---- the activated abilities: id -> what it is; card name -> its abilities */
+const TA = {
+  troi:        { label: "{T}: an opponent whose turn it is may cast a spell free; you copy it, or you draw", tap: 1 },
+  untapAny:    { label: "{T}: untap another target permanent", tap: 1, pool: "other" },
+  untapMine:   { label: "{T}: untap another target permanent you control", tap: 1, pool: "other" },
+  untapArtCr:  { label: "{T}: untap target artifact or creature", tap: 1, pool: "artcr" },
+  untapLegends:{ label: "{T}: untap two other target legendary creatures", tap: 1, pool: "legendOther", n: 2 },
+  untapTapper: { label: "{1}, {T}: untap target creature with a {T} ability", tap: 1, cost: { g: 1 }, pool: "tapper" },
+  untapCreature:{ label: "{1}, {T}: untap target creature", tap: 1, cost: { g: 1 }, pool: "creature" },
+  untapLegendMine: { label: "{1}, {T}: untap target legendary creature you control", tap: 1, cost: { g: 1 }, pool: "legend" },
+  auraUntap:   { label: "{U}: untap enchanted creature", cost: { g: 0, U: 1 }, pool: "enchanted" },
+  auraTap:     { label: "{U}: tap enchanted creature", cost: { g: 0, U: 1 } },
+  pemFly:      { label: "{U}: enchanted creature gains flying until end of turn", cost: { g: 0, U: 1 }, note: "gains flying until end of turn" },
+  pemShroud:   { label: "{U}: enchanted creature gains shroud until end of turn", cost: { g: 0, U: 1 }, note: "gains shroud until end of turn" },
+  pemPT:       { label: "{1}: enchanted creature gets +1/−1 or −1/+1 until end of turn", cost: { g: 1 } },
+  evidence:    { label: "{T}, collect evidence 3: tap target creature you don't control", tap: 1 },
+  kelpieTap:   { label: "{T}: tap target permanent (eight or more lands)", tap: 1, need: () => S.bf.filter(isLandP).length >= 8 },
+  waterbend:   { label: "Waterbend {3}, {T}: tap target creature an opponent controls", tap: 1, cost: { g: 3 } },
+  errant:      { label: "{1}{U}, {T}: copy target spell you control that wasn't cast", tap: 1, cost: { g: 1, U: 1 } },
+  staffCopy:   { label: "{7}, {T}: copy target instant or sorcery spell you control", tap: 1, cost: { g: 7 } },
+};
+const TABILS = {
+  [TROI]: ["troi"], "Forensic Researcher": ["untapMine", "evidence"], "Ioreth of the Healing House": ["untapAny", "untapLegends"], "Kelpie Guide": ["untapMine", "kelpieTap"],
+  "North Pole Patrol": ["untapMine", "waterbend"], "Vizier of Tumbling Sands": ["untapAny"], "Errant, Street Artist": ["errant"], "Aphetto Alchemist": ["untapArtCr"],
+  "Magewright's Stone": ["untapTapper"], "Thousand-Year Elixir": ["untapCreature"], "Patriar's Seal": ["untapLegendMine"], [TWINNING]: ["staffCopy"],
+  "Freed from the Real": ["auraUntap", "auraTap"], "Pemmin's Aura": ["auraUntap", "pemFly", "pemShroud", "pemPT"],
+};
+const OWN_BUTTON_ELSEWHERE = ["Aphetto Alchemist"];   // its own button comes from the Kodama section; Marvin still borrows it
+/* a permanent's abilities from the table: Marvin has those of your other creatures with another name */
+function abilitiesOf(p) {
+  if (p.frog || p.faceDown) return [];
+  const id = ident(p), own = (TABILS[id] || []).map(a => ({ id: a, from: id }));
+  if (id !== MARVIN) return own;
+  const out = [...own], seen = new Set();
+  for (const q of S.bf) {
+    const qi = ident(q);
+    if (qi === MARVIN || q.frog || q.faceDown || !isCreatureP(q)) continue;
+    for (const a of TABILS[qi] || []) if (!seen.has(a + qi)) { seen.add(a + qi); out.push({ id: a, from: qi }); }
+  }
+  return out;
+}
+function hasTapAbility(q) { return abilitiesOf(q).some(a => TA[a.id].tap) || (isCreatureP(q) && !!(C[ident(q)] || {}).mana) || ["Arbor Elf", "Aphetto Alchemist", "Formidable Speaker", "Somberwald Sage", GWENNA, "Kinnan, Bonder Prodigy"].includes(ident(q)); }
+function troiOut() { return S.bf.some(q => abilitiesOf(q).some(a => a.id === "troi")); }
+function poolFor(kind, src) {
+  const other = q => q !== src;
+  const list = { other: S.bf.filter(other), artcr: S.bf.filter(q => isArtifactP(q) || isCreatureP(q)), legendOther: S.bf.filter(q => other(q) && isCreatureP(q) && leg(q)),
+    tapper: S.bf.filter(q => isCreatureP(q) && hasTapAbility(q)), creature: S.bf.filter(isCreatureP), legend: S.bf.filter(q => isCreatureP(q) && leg(q)),
+    enchanted: S.bf.filter(q => src && q.uid === src.on) }[kind] || [];
+  return list.sort((a, b) => b.tapped - a.tapped);
+}
+/* ---- opponents: a deck each, and a hand of real cards from it */
+function oppDecks() { return DECKS.filter(d => d.id !== DECK.id && !d.commanders.some(n => COMMANDERS.includes(n))); }
+function oppDeckOf(i) {
+  const o = S.opp[i], pool = oppDecks();
+  if (!pool.length) return null;
+  if (!o.deck || !pool.some(d => d.id === o.deck)) {
+    const used = S.opp.map(x => x.deck), free = pool.filter(d => !used.includes(d.id));
+    o.deck = (free.length ? free : pool)[Math.floor(rnd() * (free.length ? free : pool).length)].id;
+  }
+  return pool.find(d => d.id === o.deck);
+}
+/* the cards opponent i holds: kept between activations, topped up from their deck when they draw, trimmed when they spend cards */
+function oppCards(i) {
+  const o = S.opp[i], d = oppDeckOf(i);
+  if (!d) return [];
+  o.cards = (o.cards || []).filter(n => C[n]);
+  while (o.cards.length > o.hand) o.cards.splice(Math.floor(rnd() * o.cards.length), 1);
+  while (o.cards.length < o.hand) o.cards.push(d.cards[Math.floor(rnd() * d.cards.length)]);
+  return o.cards;
+}
+function troiChance() { try { const v = +localStorage.getItem("cge-troi-accept"); return v >= 0 && v <= 100 && localStorage.getItem("cge-troi-accept") !== null ? v : 50; } catch (e) { return 50; } }
+/* ---- opponents' turns */
+function beginOppTurn() {
+  const i = S.oppQueue.shift();
+  S.oppTurn = i;
+  const o = S.opp[i];
+  const woke = [];
+  for (const p of S.bf) if ((C[ident(p)] || {}).otherUntap && p.tapped && !p.frog) { p.tapped = false; woke.push(short(p.name)); }   // Bender's Waterskin
+  if (o.lib > 0) { o.lib--; o.hand++; }
+  log("opponent's turn", { opp: i + 1, hand: o.hand, untapped: woke.length ? woke : undefined });
+  toast(`Opponent ${i + 1}'s turn (${o.hand} cards in hand). Activate Troi or act at instant speed, then end their turn.`, "win");
+}
+async function endOppTurn() {
+  if (S.stack.length) { toast("Resolve or clear the stack before ending their turn.", "warn"); return; }
+  snapshotUndo();
+  const i = S.oppTurn;
+  S.oppSim = simOpps ? simulateOpponents([i]) : null;
+  await afterOpponents();
+  S.pool = emptyPool(); S.rpool = [];
+  log("opponent's turn ends", { opp: i + 1 });
+  S.oppQueue = (S.oppQueue || []).filter(j => aliveOpps().includes(j));
+  if (S.oppQueue.length) { beginOppTurn(); render(); saveLocal(); return; }
+  S.oppTurn = null; S.oppQueue = null;
+  await passToYou(null, true);
+}
+/* ---- copying spells: Twinning Staff adds one each time */
+async function copySpell(n, source, count = 1, extra = {}) {
+  const k = count + twinning(), c = C[n] || {};
+  for (let j = 0; j < k; j++) {
+    const item = { id: S.nextId++, kind: "copy", name: n, ...extra };
+    if (c.burn) item.target = await chooseTarget(`Copy of ${short(n)}: ${c.burn} damage to what?`, c.burn);
+    else if (c.tgt) item.target = await chooseCreature(n, c.tgt);
+    S.stack.push(item); S.turnStats.copies++;
+    if (isSpell(n)) await putTriggers(magecraftItems(), `copy of ${short(n)}`);
+  }
+  log("copy", { c: short(source), of: short(n), copies: k, twinning: twinning() || undefined });
+  return k;
+}
+/* a spell to copy: one on the stack, or an opponent's that you name */
+async function pickSpell(source, ok, oppOk, mine) {
+  const cands = S.stack.filter(x => x.kind !== "trigger" && ok(x.name) && (!mine || mine(x))).reverse();
+  const btns = [["Copy it", "go", "primary"], ...(oppOk ? [["An opponent's spell", "opp"]] : []), ["Nothing", null]];
+  const pick = cands.length ? (!oppOk && onlyChoice(cands, `${short(source)}: copy`, stackLabel(cands[0])) ? cands[0] : await stackPicker(`${short(source)}: which spell?`, cands, btns, cands[0])) : (oppOk ? "opp" : null);
+  if (pick === "opp") { const n = await nameCard(`${short(source)}: which spell did the opponent cast?`, x => (C[x] || {}).k && !isLandCard(x), source); return n ? { opp: n } : null; }
+  return pick && typeof pick === "object" ? { item: pick } : null;
+}
+async function nameCard(title, ok, art, pre = "") {
+  const known = [...new Set(Object.values(C).filter(c => !c.token && ok(c.n)).map(c => c.n))].sort();
+  const box = document.createElement("div"); box.className = "form";
+  box.innerHTML = `<label for="ncName">Card name</label><input id="ncName" list="ncList" autocomplete="off" value="${esc(pre)}"><datalist id="ncList">${known.map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
+  pendingArt = art;
+  if ((await openSheet(title, box, [["That one", "go", "primary"], ["Cancel", null]])) !== "go") return null;
+  const t = ($("ncName").value || "").trim().toLowerCase();
+  const hit = known.find(x => x.toLowerCase() === t) || known.find(x => short(x).toLowerCase() === t);
+  if (!hit && t) toast(`${$("ncName").value} isn't a card the playtester knows.`, "warn");
+  return hit || null;
+}
+/* Troi's offer resolves: the opponent whose turn it is casts a spell free and you copy it, or you draw */
+async function troiOffer(it) {
+  const i = it.opp, o = i == null ? null : S.opp[i];
+  if (!o || o.life <= 0) { log("Cmdr. Troi", { note: "no opponent to make the offer to" }); return; }
+  const hand = oppCards(i), spells = hand.filter(n => !isLandCard(n)), d = oppDeckOf(i);
+  const best = [...spells].sort((a, b) => ((C[b] || {}).mv || 0) - ((C[a] || {}).mv || 0))[0];
+  const pct = troiChance();
+  const box = document.createElement("div"); box.className = "form";
+  box.innerHTML = `<p class="info" style="margin:0">Opponent ${i + 1}${d ? ` plays the ${esc(d.name)} list and` : ""} holds ${o.hand} card${o.hand === 1 ? "" : "s"}, ${spells.length} of them spell${spells.length === 1 ? "" : "s"}. With a spell in hand they take the offer this often, casting their most expensive one${best ? ` (${esc(short(best))})` : ""}.</p>
+    <label for="troiPct">They take it (%)</label><input id="troiPct" type="number" min="0" max="100" value="${pct}" inputmode="numeric">`;
+  pendingArt = TROI;
+  const v = quiet ? "roll" : await openSheet(`Cmdr. Troi: opponent ${i + 1} may cast a spell from their hand without paying its mana cost`, box, [["See what they do", "roll", "primary"], ["They cast a spell…", "pick"], ["They decline: you draw", "no"]]);
+  const p2 = $("troiPct") ? Math.max(0, Math.min(100, Math.floor(+$("troiPct").value))) : pct;
+  if (!Number.isNaN(p2)) setPref("cge-troi-accept", String(p2));
+  let n = null;
+  if (v === "roll") n = spells.length && rnd() * 100 < p2 ? best : null;
+  else if (v === "pick") n = await nameCard(`Opponent ${i + 1} casts which spell?`, x => (C[x] || {}).k && !isLandCard(x), TROI, best || "");
+  if (!n) {
+    log("Cmdr. Troi", { opp: i + 1, took: "no", why: v === "roll" ? (spells.length ? "they declined" : "no spell in hand") : "declined" });
+    draw(1, "Cmdr. Troi");
+    toast(`Opponent ${i + 1} declined${v === "roll" && !spells.length ? " (no spell in hand)" : ""}: you drew a card.`);
+    return;
+  }
+  const at = o.cards.indexOf(n); if (at >= 0) o.cards.splice(at, 1);
+  o.hand = Math.max(0, o.hand - 1);
+  log("Cmdr. Troi", { opp: i + 1, took: "yes", cast: short(n), note: "their spell resolves for them; you copy it" });
+  toast(`Opponent ${i + 1} cast ${short(n)} for free. Your copy is on the stack.${(C[n] || {}).wheel ? " Their own spell affects you too: apply it by hand." : ""}`, "win");
+  await copySpell(n, it.name || TROI);
+  if (S.theoDup === turnKey() && cardTypes(n).includes("creature")) theoDupCopy(n);
+}
+function theoDupCopy(n) {
+  const tok = { uid: S.nextId++, name: n, copyOf: n, token: true, tapped: false, etbTurn: S.turn };
+  S.bf.push(tok); noteEnter(tok);
+  log("Theoretical Duplication", { token: short(n) });
+}
+async function theoDupManual() {
+  const n = await nameCard("Theoretical Duplication: which nontoken creature entered under an opponent's control?", x => cardTypes(x).includes("creature"), "Theoretical Duplication");
+  if (!n) return;
+  snapshotUndo(); theoDupCopy(n); await settle(); render(); saveLocal();
+}
+/* Battlemage's and Illusionist's Bracers: an ability of the equipped creature is copied */
+async function bracersCopy(it) {
+  const src = S.bf.find(q => q.uid === it.src);
+  if (!src || !isCreatureP(src)) return;
+  for (const eq of equipOn(src)) {
+    const kind = (C[ident(eq)] || {}).bracers; if (!kind) continue;
+    if (kind === "pay") {
+      pendingArt = eq.name;
+      const v = await openSheet(`Battlemage's Bracers: pay {1} to copy "${TRIG[it.eff].label(it)}"?`, null, [["Pay {1} and copy", "go", "primary"], ["Don't", null]]);
+      if (v !== "go") continue;
+      const pay = autoPay({ g: 1 }, false); if (!pay.ok) { toast("Not enough mana to copy it.", "warn"); continue; }
+    }
+    const copy = { ...it, id: S.nextId++, copied: true, auto: false };
+    if (it.pool && it.targets) {   // you may choose new targets for the copy
+      const t = await pickPerm(`Copy of the untap (${short(eq.name)}): untap which? Nothing keeps ${it.label}`, poolFor(it.pool, src), "Untap it", null, eq.name, false, true);
+      if (t && t !== "opp") { copy.targets = [t.uid]; copy.label = permLabel(t); }
+    }
+    S.stack.push(copy);
+    log("copy", { c: short(eq.name), of: TRIG[it.eff].label(it) });
+  }
+}
+/* ---- battlefield buttons */
+const TROI_ACTS = ["tAb", "tSignet", "tBluffs"];
+function troiButtons(p, btns) {
+  if (p.frog || p.faceDown) return;
+  const c = C[ident(p)] || {}, free = !p.tapped;
+  abilitiesOf(p).forEach((a, k) => {
+    if (OWN_BUTTON_ELSEWHERE.includes(a.from) && a.from === ident(p)) return;
+    const d = TA[a.id];
+    if (d.tap && p.tapped) return;
+    if (d.need && !d.need()) return;
+    const tag = a.from !== ident(p) ? ` (${short(a.from)})` : "";
+    const off = a.id === "troi" && S.oppTurn == null ? " (on an opponent's turn)" : "";
+    btns.unshift([d.label + tag + off, "tAb:" + k, a.id === "troi" || /^untap/.test(a.id) ? "primary" : ""]);
+  });
+  if (c.signet && free) btns.unshift([`{1}, {T}: add ${[...c.signet].map(x => "{" + x + "}").join("")}`, "tSignet", "primary"]);
+  if (c.filter && free && !mooned(p)) btns.push([`{${c.filter[0]}/${c.filter[1]}}, {T}: two mana (${c.filter[0]}${c.filter[0]}, ${c.filter}, ${c.filter[1]}${c.filter[1]})`, "tBluffs"]);
+}
+async function troiPermAct(p, v) {
+  const uid = p.uid, name = ident(p);
+  const payFor = (cost, what, tap) => {
+    if (tap) p.tapped = true;
+    const pay = autoPay(cost, false);
+    if (!pay.ok) { const q = S.bf.find(x => x.uid === uid); if (q && tap) q.tapped = false; toast(`${what} needs ${costText(cost)}.`, "bad"); return null; }
+    if (pay.tapped.length) log("pay", { c: short(name), tapped: pay.tapped });
+    return pay;
+  };
+  if (v === "tSignet") { if (!payFor({ g: 1 }, short(name), true)) return false; for (const ch of C[name].signet) addMana(ch, 1); if (kinnans()) addMana(C[name].signet[0], kinnans()); log("tap", { c: short(name), mana: C[name].signet }); return true; }
+  if (v === "tBluffs") {
+    const f = C[name].filter;
+    if (!payFor(parseCost(`{${f[0]}/${f[1]}}`), short(name), true)) return false;
+    pendingArt = name;
+    const m = await openSheet(`${short(name)}: which two?`, null, [[f[0] + f[0], f[0] + f[0], "primary"], [f, f], [f[1] + f[1], f[1] + f[1]]]) || f;
+    for (const ch of m) addMana(ch, 1);
+    log("tap", { c: short(name), mana: m });
+    return true;
+  }
+  const a = abilitiesOf(p)[+v.split(":")[1]]; if (!a) return false;
+  const d = TA[a.id], from = a.from, label0 = d.label;
+  if (d.tap && sick(p) && !elixirOn() && isCreatureP(p)) { toast(`${short(p.name)} arrived this turn: no {T} abilities yet (no haste).`, "warn"); return false; }
+  if (a.id === "troi") {
+    if (S.oppTurn == null) { toast("Troi's ability targets the opponent whose turn it is. With Troi out, passing the turn walks you through each opponent's turn: use it there.", "warn"); return false; }
+    p.tapped = true;
+    await pushAbility("abTrOffer", { src: uid, opp: S.oppTurn, name: p.name === name ? TROI : p.name });
+    return true;
+  }
+  if (d.pool) {
+    const n = d.n || 1, cands = poolFor(d.pool, p);
+    if (!cands.length) { toast("Nothing to untap.", "warn"); return false; }
+    let picked;
+    if (n > 1) {
+      const idx = await multiPick(`${short(from)}: ${label0}`, cands.map(permLabel), Math.min(n, cands.length), cands.map((q, i) => i).slice(0, n), false, from, "Untap them");
+      if (!idx || !idx.length) return false;
+      picked = idx.map(i => cands[i]);
+    } else {
+      const t = await pickPerm(`${short(from)}: untap which?`, cands, "Untap it", null, from);
+      if (!t || t === "opp") return false;
+      picked = [t];
+    }
+    if (d.cost && !payFor(d.cost, short(p.name), !!d.tap)) return false;
+    if (d.tap) p.tapped = true;
+    await pushAbility("abTrUntap", { src: uid, targets: picked.map(q => q.uid), label: picked.map(permLabel).join(" and "), name: p.name, pool: d.pool });
+    return true;
+  }
+  if (a.id === "errant" || a.id === "staffCopy") {
+    const ok = a.id === "errant" ? (x => x.kind === "copy") : (x => isSpell(x.name));
+    const cands = S.stack.filter(x => x.kind !== "trigger" && ok(x)).reverse();
+    if (!cands.length) { toast(a.id === "errant" ? "Errant copies a spell you control that wasn't cast: a copy on the stack." : "No instant or sorcery spell of yours on the stack.", "warn"); return false; }
+    const t = onlyChoice(cands, `${short(from)}: copy`, stackLabel(cands[0])) ? cands[0] : await stackPicker(`${short(from)}: copy which spell?`, cands, [["Copy it", "go", "primary"], ["Cancel", null]], cands[0]);
+    if (!t || typeof t !== "object") return false;
+    if (!payFor(d.cost, short(p.name), true)) return false;
+    await pushAbility("abTrCopy", { src: uid, name: p.name, spell: t.name, label: stackLabel(t) });
+    return true;
+  }
+  if (a.id === "auraTap" || a.id === "pemFly" || a.id === "pemShroud" || a.id === "pemPT" || a.id === "evidence" || a.id === "kelpieTap" || a.id === "waterbend") {
+    if (a.id === "evidence") {
+      const gy = S.gy.map((n, i) => ({ n, i }));
+      const idx = gy.length ? await multiPick("Collect evidence 3: exile cards with total mana value 3 or more from your graveyard", gy.map(x => x.n), gy.length, [], false, from, "Exile them") : null;
+      const pickedNames = (idx || []).map(i => gy[i].n), total = pickedNames.reduce((s, n) => s + ((C[n] || {}).mv || 0), 0);
+      if (total < 3) { toast("Collect evidence 3 needs cards with total mana value 3 or more.", "bad"); return false; }
+      for (const n of pickedNames) { S.gy.splice(S.gy.indexOf(n), 1); S.ex.push({ n }); }
+      log("collect evidence", { c: short(from), exiled: pickedNames.map(short), total });
+    }
+    if (d.cost && !payFor(d.cost, short(p.name), !!d.tap)) return false;
+    if (d.tap) p.tapped = true;
+    let label = d.note || label0.replace(/^[^:]+: /, "");
+    if (a.id === "pemPT") label = (await openSheet("Pemmin's Aura: which way?", null, [["+1/−1", "+1/−1", "primary"], ["−1/+1", "−1/+1"]]) || "+1/−1") + " until end of turn";
+    await pushAbility(a.id === "auraTap" ? "abTrTap" : "abTrNote", { src: uid, name: p.name, label, target: p.on });
+    return true;
+  }
+  return false;
+}
+/* ---- hand: Vizier's cycling */
+const TROI_HAND = ["tCycle"];
+function troiHandButtons(name) { const c = C[name] || {}; return c.cycling ? [[`Cycling {${c.cycling}}`, "tCycle"]] : []; }
+async function troiHandAct(name, v) {
+  if (v !== "tCycle") return false;
+  const pay = autoPay(parseCost(C[name].cycling), false);
+  if (!pay.ok) { toast(`Cycling costs {${C[name].cycling}}.`, "bad"); return false; }
+  S.hand.splice(S.hand.indexOf(name), 1); toGy(name);
+  log("cycle", { c: short(name), tapped: pay.tapped });
+  draw(1, "cycling");
+  if (name === "Vizier of Tumbling Sands") { const t = trig("vizier", { name }); if (!S.stack.length && !holdPriority) t.auto = true; S.stack.push(t); await settle(); }
+  return true;
+}
+/* ---- as it enters: Spark Double copies, the Auras attach */
+async function troiAsEnters(p) {
+  if (p.name === "Spark Double" && !p.copyOf) {
+    const names = [...new Set(S.bf.filter(q => q !== p && (isCreatureP(q) || isPW(q)) && C[ident(q)]).map(ident))];
+    if (names.length) {
+      const pf = pickFrom(names, names.includes(TROI) ? TROI : names[0]);
+      pendingArt = p.name;
+      const v = onlyChoice(names, "Spark Double: copy", short(names[0])) ? "go" : await openSheet("Spark Double: enter as a copy of which creature or planeswalker you control?", pf.list, [["Copy it", "go", "primary"], ["Nothing", null]]);
+      if (v === "go") {
+        p.copyOf = names.length === 1 ? names[0] : pf.get(); p.nonLegend = true;
+        if (isPW(p)) p.loyalty = ((C[p.copyOf] || {}).loyalty || 0) + 1; else p.counters = (p.counters || 0) + 1;
+        log("copy", { c: "Spark Double", as: short(p.copyOf), note: "not legendary, one extra counter" });
+      }
+    }
+  }
+  if ((C[p.name] || {}).aura && !p.on) {
+    const crs = S.bf.filter(q => q !== p && isCreatureP(q)).sort((a, b) => (ident(b) === TROI) - (ident(a) === TROI));
+    const t = crs.length ? await pickPerm(`${short(p.name)}: enchant which creature?`, crs, "Enchant it", "An opponent's creature", p.name) : "opp";
+    if (t && t !== "opp") { p.on = t.uid; log("enchant", { c: short(p.name), on: permLabel(t) }); }
+    else { p.on = "opp"; log("enchant", { c: short(p.name), on: "an opponent's creature" }); }
+  }
+}
+/* ---- triggers and abilities */
+async function resolveTroiTrigger(it, src) {
+  const e = it.eff;
+  if (e === "alarm") { const n = S.bf.filter(q => isCreatureP(q) && q.tapped); n.forEach(q => { q.tapped = false; }); log("Intruder Alarm", { untapped: n.map(permLabel) }); }
+  else if (e === "sting") { const t = S.bf.find(q => q.uid === it.target); if (t) { t.tapped = false; log("Sting", { untapped: permLabel(t) }); } }
+  else if (e === "brudiclad") {
+    makeTokens([[MYR, 1]], "Brudiclad");
+    const toks = S.bf.filter(q => q.token);
+    const t = toks.length > 1 ? await pickPerm("Brudiclad: choose a token. Each other token you control becomes a copy of it", toks, "Copy this one", null, "Brudiclad, Telchor Engineer", false, true) : null;
+    if (t && t !== "opp") { const as = ident(t); for (const q of toks) if (q !== t) { q.copyOf = as; delete q.copyBack; if (t.copyBack) q.copyBack = true; } log("Brudiclad", { tokens: toks.length - 1, become: short(as) }); }
+  } else if (e === "vizier") {
+    const t = await pickPerm("Vizier of Tumbling Sands: untap which permanent?", poolFor("creature", null).concat(S.bf.filter(q => !isCreatureP(q))).sort((a, b) => b.tapped - a.tapped), "Untap it", "An opponent's permanent", "Vizier of Tumbling Sands", false, true);
+    if (t && t !== "opp") { t.tapped = false; log("Vizier of Tumbling Sands", { untapped: permLabel(t) }); }
+  }
+}
+async function resolveTroiAbility(it, src) {
+  const e = it.eff;
+  if (e === "abTrOffer") await troiOffer(it);
+  else if (e === "abTrUntap") {
+    const done = [];
+    for (const u of it.targets) { const t = S.bf.find(q => q.uid === u); if (t) { t.tapped = false; done.push(permLabel(t)); } }
+    log(short(it.name), { untapped: done.length ? done : "nothing (the target left)" });
+  } else if (e === "abTrTap") { const t = S.bf.find(q => q.uid === it.target); if (t) { t.tapped = true; log(short(it.name), { tapped: permLabel(t) }); } else log(short(it.name), { note: "tapped an opponent's creature" }); }
+  else if (e === "abTrNote") { const t = S.bf.find(q => q.uid === it.target); log(short(it.name), { c: t ? permLabel(t) : "the creature", note: it.label }); if (t) toast(`${permLabel(t)} ${it.label}.`); }
+  else if (e === "abTrCopy") await copySpell(it.spell, it.name);
+}
+/* ---- spells */
+const TROI_SPELLS = ["Aetherize", "Arcane Denial", "Cyclonic Rift", "Dramatic Reversal", "Irenicus's Vile Duplication", "Mana Drain", "Narset's Reversal", "Pongify", "Rapid Hybridization",
+  "Quantum Misalignment", "Reality Shift", "See Double", "Tempt with Mayhem", "Theoretical Duplication"];
+async function troiSpell(name, it) {
+  const tgt = it.target && it.target.kind === "perm" ? S.bf.find(q => q.uid === it.target.uid) : null;
+  const gone = it.target && it.target.kind === "perm" && !tgt;
+  if (gone) { log("fizzle", { c: short(name), note: `${it.target.label} is gone` }); return; }
+  if (name === "Aetherize") {
+    const att = S.combat && S.combat.turn === S.turn && S.oppTurn == null ? (S.combat.attackers || []).map(u => S.bf.find(q => q.uid === u)).filter(Boolean) : [];
+    for (const p of att) leaveBf(p, "hand", "Aetherize");
+    log("Aetherize", { returned: att.length ? att.map(permLabel) : "the attacking creatures (opponents' are untracked)" });
+  } else if (name === "Arcane Denial" || name === "Mana Drain") {
+    const pick = await counterFromStack(name);
+    const mine = pick && typeof pick === "object" && pick.kind !== "trigger";
+    if (name === "Arcane Denial") {
+      (S.delayed = S.delayed || []).push({ turn: S.turn + 1, n: mine && pick.kind === "spell" ? 3 : 1, from: "Arcane Denial" });
+      if (!mine) { const o = S.opp[S.oppTurn ?? S.target]; o.hand += 2; o.lib = Math.max(0, o.lib - 2); }
+      log("Arcane Denial", { note: mine ? "you draw three at your next upkeep (one, plus up to two for your countered spell)" : "you draw one at your next upkeep; the opponent draws two" });
+    } else {
+      let mv = mine ? ((C[pick.name] || {}).mv || 0) + (pick.x || 0) : null;
+      if (mv == null) {
+        const box = document.createElement("div"); box.className = "form";
+        box.innerHTML = `<label for="drainMv">Mana value of the countered spell</label><input id="drainMv" type="number" min="0" value="3" inputmode="numeric">`;
+        pendingArt = name; await openSheet("Mana Drain", box, [["OK", "go", "primary"]]);
+        mv = Math.max(0, Math.floor(+$("drainMv").value || 0));
+      }
+      if (S.oppTurn != null) { S.drainC = (S.drainC || 0) + mv; log("Mana Drain", { note: `{C}×${mv} at your next main phase` }); }
+      else { addMana("C", mv); log("Mana Drain", { mana: "C" + mv, note: "your next main phase is this turn's" }); }
+    }
+  } else if (name === "Cyclonic Rift") {
+    log("Cyclonic Rift", { note: it.overload ? "overloaded: each nonland permanent you don't control returned to its owner's hand" : "returned an opponent's nonland permanent to its owner's hand" });
+    toast(it.overload ? "Cyclonic Rift overloaded: your opponents' nonland permanents are back in their hands." : "Cyclonic Rift returned an opponent's nonland permanent.", "win");
+  } else if (name === "Dramatic Reversal") {
+    const n = S.bf.filter(q => !isLandP(q) && q.tapped); n.forEach(q => { q.tapped = false; });
+    log("Dramatic Reversal", { untapped: n.map(permLabel) });
+  } else if (name === "Irenicus's Vile Duplication" || name === "Quantum Misalignment" || (name === "See Double" && it.mode === "token")) {
+    if (!tgt) {
+      const n = await nameOppPermanent(name, "creature");
+      if (n) { const tok = { uid: S.nextId++, name: n, copyOf: n, token: true, tapped: false, etbTurn: S.turn, nonLegend: name !== "See Double" || undefined }; S.bf.push(tok); noteEnter(tok); log("token", { c: short(name), of: short(n) + " (an opponent's)" }); }
+      return;
+    }
+    const tok = tokenCopy(tgt, { nonLegend: name !== "See Double" || undefined, flying: name === "Irenicus's Vile Duplication" || undefined });
+    log("token", { c: short(name), of: permLabel(tgt), note: name === "Irenicus's Vile Duplication" ? "flying, not legendary" : name === "Quantum Misalignment" ? "not legendary" : undefined });
+    render(); await tokenEtb([tok], ident(tgt), name);
+    if (leg(tok)) await legendRule();   // See Double's copy of a legend is legendary
+  } else if (name === "Pongify" || name === "Rapid Hybridization") {
+    const tok = name === "Pongify" ? APE : FROGLIZ;
+    if (tgt) { leaveBf(tgt, "die", name); makeTokens([[tok, 1]], name); }
+    else log(short(name), { note: "destroyed an opponent's creature; they get a 3/3" });
+  } else if (name === "Reality Shift") {
+    if (!tgt) { log("Reality Shift", { note: "exiled an opponent's creature; they manifest their top card" }); return; }
+    leaveBf(tgt, "exile", "Reality Shift");
+    const top = S.lib.shift();
+    if (top) { const m = { uid: S.nextId++, name: top, faceDown: true, manifest: true, tapped: false, etbTurn: S.turn }; S.bf.push(m); noteEnter(m); }
+    log("Reality Shift", { exiled: permLabel(tgt), manifested: top ? "the top card of your library (" + short(top) + ")" : "nothing" });
+  } else if (name === "Narset's Reversal") {
+    const p = await pickSpell(name, isSpell, true);
+    if (!p) return;
+    if (p.opp) { await copySpell(p.opp, name); const o = S.opp[S.oppTurn ?? S.target]; o.hand++; log("Narset's Reversal", { note: `${short(p.opp)} went back to its owner's hand` }); return; }
+    await copySpell(p.item.name, name, 1, { mode: p.item.mode, target: p.item.target, target2: p.item.target2 });
+    removeFromStack(p.item, "hand");
+    log("Narset's Reversal", { returned: stackLabel(p.item) });
+  } else if (name === "See Double") {
+    if (it.mode === "spell" || it.mode === "both") {
+      const p = await pickSpell(name, n => !!C[n], true);
+      if (p) await copySpell(p.opp || p.item.name, name, 1, p.item ? { mode: p.item.mode } : {});
+    }
+    if (it.mode === "both") await troiSpell(name, { ...it, mode: "token" });
+  } else if (name === "Tempt with Mayhem") {
+    const p = await pickSpell(name, isSpell, true);
+    if (!p) return;
+    const box = document.createElement("div"); box.className = "form";
+    box.innerHTML = `<label for="temptN">How many opponents copy it too? Each one gives you another copy.</label><input id="temptN" type="number" min="0" max="${aliveOpps().length}" value="0" inputmode="numeric">`;
+    pendingArt = name; await openSheet("Tempt with Mayhem: tempting offer", box, [["OK", "go", "primary"]]);
+    const k = Math.max(0, Math.min(aliveOpps().length, Math.floor(+$("temptN").value || 0)));
+    await copySpell(p.opp || p.item.name, name, 1 + k, p.item ? { mode: p.item.mode } : {});
+    if (k) log("Tempt with Mayhem", { note: `${k} opponent${k === 1 ? "" : "s"} copied it too` });
+  } else if (name === "Theoretical Duplication") {
+    S.theoDup = turnKey();
+    log("Theoretical Duplication", { note: "this turn, each nontoken creature an opponent's creature entering gives you a token copy" });
+    toast("Theoretical Duplication: Troi's offer copies their creature again; for others use Game menu → An opponent's creature entered.", "win");
+  }
+}
+/* ---- your upkeep, main phase and end step */
+async function troiUpkeep() {
+  for (const e of S.ex.filter(x => x.rebound && x.rebound <= S.turn)) {
+    delete e.rebound;
+    pendingArt = e.n;
+    const v = await openSheet(`Rebound: cast ${short(e.n)} from exile without paying its mana cost?`, null, [["Cast it free", "go", "primary"], ["Leave it", null]]);
+    if (v === "go") { e.play = true; e.until = S.turn; await cast(e.n, "exile", { free: true, alt: "rebound", noSnap: true }); }
+  }
+  if (S.drainC) { addMana("C", S.drainC); log("Mana Drain", { mana: "C" + S.drainC }); S.drainC = 0; }
+}
+function troiEndStep() {
+  if (!S.bf.some(q => ident(q) === "Unstoppable Plan" && !q.frog)) return;
+  const n = S.bf.filter(q => !isLandP(q) && q.tapped); n.forEach(q => { q.tapped = false; });
+  log("Unstoppable Plan", { untapped: n.map(permLabel) });
+}
 /* ------------------------------------------------------------------ modal helpers */
 let sheetResolve = null;
 function openSheet(title, body, buttons) {
@@ -3825,7 +4331,7 @@ async function handMenu(name) {
   const btns = [];
   if (c.k === "land") btns.push(["Play land", "land", "primary"]);
   else if (!c.noCast) btns.push(...payButtons(name));
-  btns.push(...kodamaHandButtons(name));
+  btns.push(...kodamaHandButtons(name), ...troiHandButtons(name));
   if (c.mdfc) btns.push(["Play as land", "mdfcland"]);
   if (isSpell(name)) btns.push(["Cast repeatedly…", "repeat"]);
   if (name === "Step Through") btns.push(["Wizardcycle {2}", "cycle"]);
@@ -3840,6 +4346,7 @@ async function handMenu(name) {
   if (v === "repeat") return castRepeatMenu(name);
   snapshotUndo();
   if (KODAMA_HAND.includes(v)) { if (!(await kodamaHandAct(name, v))) dropSnapshot(); render(); saveLocal(); return; }
+  if (TROI_HAND.includes(v)) { if (!(await troiHandAct(name, v))) dropSnapshot(); render(); saveLocal(); return; }
   if (v === "land" || v === "mdfcland") {
     await playLand(name, "hand", v === "mdfcland");
   } else if (v === "channel") {
@@ -3892,6 +4399,7 @@ function payButtons(name, tail = "") {
   if (name === "Fireblast" && S.bf.filter(p => landTypesP(p).includes("M")).length >= 2) out.push(["Sacrifice two Mountains", "pay:fireblast"]);
   if (name === "Flare of Duplication" && S.bf.some(redSac)) out.push(["Sacrifice a nontoken red creature", "pay:flare"]);
   if (c.morph) out.push(["Cast face down for {3} (morph)", "pay:morph"]);
+  if (c.overload) out.push([`Overload {${c.overload}}`, "pay:overload"]);
   if (name === "Tidal Bore" && S.bf.some(q => landTypesP(q).includes("I"))) out.push(["Return an Island you control (alt cost)", "pay:bore"]);
   return out;
 }
@@ -3903,6 +4411,7 @@ async function castWith(name, zone, mode) {
   if (mode === "dash") return cast(name, zone, { cost: C[name].dash, alt: "dash", dash: true });
   if (mode === "harnfel") return cast(name, zone, { cost: "4R", alt: "back face", back: true });
   if (mode === "morph") return cast(name, zone, { cost: "3", alt: "face down (morph)", morph: true });
+  if (mode === "overload") return cast(name, zone, { cost: C[name].overload, alt: "overload", overload: true });
   snapshotUndo();   // the life or the pitched cards and the cast undo as one step
   if (mode === "pitch") {
     const pi = pitchInfo(name), blues = S.hand.filter(n => n !== name && cardColors(n).includes(pi.color || "U"));
@@ -3949,6 +4458,7 @@ function pitchInfo(name) {
 }
 function redSac(p) { return isCreatureP(p) && !p.token && cardColors(ident(p)).includes("R"); }
 async function playLand(name, from, asLand) {
+  if (S.oppTurn != null) { dropSnapshot(); toast("Lands are played on your own turn.", "warn"); return; }
   if (S.stack.length) { dropSnapshot(); toast("Lands can only be played while the stack is empty.", "warn"); return; }
   const drops = 1 + countBf(AESI);   // Aesi: an additional land each turn
   if ((S.landsPlayed ?? (S.landDrop ? 1 : 0)) >= drops) toast(drops > 1 ? `You already played ${drops} lands this turn (logged anyway).` : "You already played a land this turn (logged anyway).", "warn");
@@ -4073,6 +4583,7 @@ async function bfMenu(uid) {
   if (ident(p) === "Tormod's Crypt" && !p.tapped) btns.unshift(["Tap, sacrifice: exile a player's graveyard", "crypt", "primary"]);
   if (ident(p) === URZA_SAGA && p.sagaConstruct && !p.tapped && !mooned(p)) btns.push(["{2}, tap: create a Construct", "construct"]);
   kodamaButtons(p, btns);
+  troiButtons(p, btns);
   btns.push(["Make a token copy", "token"], ["Return to hand", "hand"], ["Sacrifice / dies", "die"], ["Exile", "exile"], ["Cancel", null]);
   const v = await openSheet(`${isRalPW(p) ? "Ral, Leyline Prodigy · loyalty " + (p.loyalty ?? 0) : p.flipped && p.name === BIRGI ? HARNFEL : short(p.name)}${p.copyOf && p.copyOf !== p.name ? " as " + short(p.copyOf) : ""}${p.token ? (group.length > 1 ? ` (${group.length} tokens; single actions use one)` : " (token)") : ""}`, null, btns);
   if (!v) return;
@@ -4208,6 +4719,7 @@ async function bfMenu(uid) {
     log("Tavern Scoundrel", { sacrificed: permLabel(t), tapped: pay.tapped });
     await pushAbility("abFlip", { src: uid });
   }
+  else if (TROI_ACTS.includes(v.split(":")[0])) { if (!(await troiPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (KODAMA_ACTS.includes(v)) { if (!(await kodamaPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (ZADA_ACTS.includes(v)) { if (!(await zadaPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (Q_ACTS.includes(v)) { if (!(await qPermAct(p, v))) { dropSnapshot(); render(); return; } }
@@ -4598,7 +5110,8 @@ function chip(n, extra = "", cls = "") {
 function render() {
   if (!S) return;
   for (const [n, c] of Object.entries(S.extraCards || {})) if (!C[n]) C[n] = c;
-  $("turnNo").textContent = S.phase === "mull" ? "Opening hand" : `Turn ${S.turn}`;
+  $("turnNo").textContent = S.phase === "mull" ? "Opening hand" : S.oppTurn != null ? `Opponent ${S.oppTurn + 1}'s turn` : `Turn ${S.turn}`;
+  document.querySelectorAll("[data-act=next]").forEach(b => { b.textContent = S.oppTurn != null ? `⟳ End opponent ${S.oppTurn + 1}'s turn` : "⟳ Next turn"; });
   const inf = S.inf || {}, show = (k, v) => inf[k] ? "∞" : v;
   $("storm").textContent = show("storm", S.storm);
   // Ral counts instants and sorceries you cast this turn (his loyalty when he flips), which differs from storm
@@ -4626,7 +5139,7 @@ function render() {
   $("avail").textContent = anyInf(inf) ? "∞" : availableMana();
   document.querySelectorAll("[data-act=loop]").forEach(b => { b.textContent = S.loop ? "End loop" : "Start loop"; b.classList.toggle("rec", !!S.loop); });
   // the status bar shows Combat for decks with combat triggers; every deck has it in the Game menu
-  const fights = [...COMMANDERS, ...DECK.cards].some(n => [KEFKA, GOGO, IRMA, INK, EPOCHAL, RAGAVAN, KIKI, FABLE, CONSCRIPTS, KINGPIN, "Loyal Apprentice", "Siege-Gang Lieutenant", RIGGING, TEZ_CAP].includes(n));
+  const fights = [...COMMANDERS, ...DECK.cards].some(n => [KEFKA, GOGO, IRMA, INK, EPOCHAL, RAGAVAN, KIKI, FABLE, CONSCRIPTS, KINGPIN, "Loyal Apprentice", "Siege-Gang Lieutenant", RIGGING, TEZ_CAP, "Brudiclad, Telchor Engineer", "Sting, the Glinting Dagger"].includes(n));
   document.querySelectorAll(".status [data-act=combat]").forEach(b => { b.textContent = combatLabel(); b.hidden = !fights; });
   $("opps").innerHTML = S.opp.map((o, i) => `<button class="opp ${S.target === i ? "tgt" : ""} ${o.life <= 0 || o.lib <= 0 ? "dead" : ""}" data-opp="${i}" aria-label="Opponent ${i + 1}"><b>${o.life}</b><small>lib ${o.lib} · h ${o.hand}</small></button>`).join("");
   $("ohand").textContent = S.opp[S.target].hand;
@@ -4708,6 +5221,10 @@ function engineSummary() {
   if (countBf(AESI)) bits.push(`${1 + countBf(AESI)} land drops (${S.landsPlayed || 0} used)`);
   if ((S.phased || []).length) bits.push(`phased out: ${S.phased.map(permLabel).join(", ")}`);
   if (S.tezEmblem) bits.push(`Tezzeret emblem ×${S.tezEmblem}`);
+  if (troiOut()) bits.push(S.oppTurn != null ? `Troi: opponent ${S.oppTurn + 1}'s turn, ${S.opp[S.oppTurn].hand} cards in hand` : "Troi: passing the turn plays each opponent's turn");
+  if (twinning()) bits.push(`Twinning Staff: +${twinning()} per copy`);
+  if (S.bf.some(q => ident(q) === INTRUDER)) bits.push("Intruder Alarm: creatures don't untap; a creature entering untaps them all");
+  if (S.theoDup === turnKey()) bits.push("Theoretical Duplication this turn");
   return bits.length ? bits.join(" · ") : "No cast triggers on the battlefield.";
 }
 function renderLog() {
@@ -4730,6 +5247,7 @@ async function actionsMenu() {
   const items = S.phase === "mull"
     ? [["keep", "Keep this hand"], ["mull", "Mulligan"], ["newgame", "Reshuffle new game"], ["drill", "Mulligan drill"], ["imgs", showImg ? "Text view" : "Card images"], ["log", "Log and settings"], ["deck", "Switch deck"], ["importdeck", "Import a deck"]]
     : [["draw", "Draw a card"], ["search", "Search library"], ["combat", combatLabel()], ["mill", "Mill 1 (self)"], ["loop", S.loop ? "End loop" : "Start loop"], ["poolclear", "Empty mana pool"],
+       ...(S.theoDup === turnKey() ? [["theodup", "An opponent's creature entered (Theoretical Duplication)"]] : []),
        ["notefocus", "Add a note"], ["end", "End game"], ["drill", "Mulligan drill"], ["imgs", showImg ? "Text view" : "Card images"], ["export", "Download the game log"], ["newgame", "New game"], ["log", "Log and settings"], ["deck", "Switch deck"], ["importdeck", "Import a deck"]];
   g.innerHTML = items.map(([a, l]) => `<button class="btn" data-act="${a}">${esc(l)}</button>`).join("");
   await openSheet(S.phase === "mull" ? "Opening hand" : `Turn ${S.turn} · playtester actions`, g, [["Close", null]]);
@@ -5028,7 +5546,7 @@ function runAct(act) {
   if (kind === "ohand") { const o = S.opp[S.target]; o.hand = Math.max(0, o.hand + +arg); render(); saveLocal(); return; }
   if (act === "imgs") { showImg = !showImg; try { localStorage.setItem("krark-playtest-images", showImg ? "on" : "off"); } catch (e) { /* per-browser only */ } render(); return; }
   const fns = { drill: () => drillToggle(true), drillExit: () => drillToggle(false), drillKeep: () => drillAnswer("keep"), drillMull: () => drillAnswer("mull"),
-    drillBack: () => { if (drill) { drill.phase = "decide"; drill.bottom = []; renderDrill(); } }, clearStack, reorderStack, newgame: newGame, combat, mull: mulligan, keep, next: nextTurn, redo, resolve: resolveTop, resolveAll, loop: loopToggle, draw: () => { snapshotUndo(); draw(1, "draw (extra)"); render(); }, undo, search: librarySearch, end: endGame, note: addNote, export: exportGame, mill: () => { snapshotUndo(); const x = S.lib.shift(); if (x) { toGy(x); log("mill self", { c: short(x) }); } render(); } };
+    drillBack: () => { if (drill) { drill.phase = "decide"; drill.bottom = []; renderDrill(); } }, clearStack, reorderStack, theodup: theoDupManual, newgame: newGame, combat, mull: mulligan, keep, next: nextTurn, redo, resolve: resolveTop, resolveAll, loop: loopToggle, draw: () => { snapshotUndo(); draw(1, "draw (extra)"); render(); }, undo, search: librarySearch, end: endGame, note: addNote, export: exportGame, mill: () => { snapshotUndo(); const x = S.lib.shift(); if (x) { toGy(x); log("mill self", { c: short(x) }); } render(); } };
   if (fns[act]) fns[act]();
 }
 $("sheetClose").onclick = () => closeSheet(null);

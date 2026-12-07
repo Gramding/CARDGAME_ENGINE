@@ -23,6 +23,7 @@ KNOWN = {
     "Kefka, Court Mage // Kefka, Ruler of Ruin": "flying is on the back face",
     "Ashaya, Soul of the Wild": "power and toughness count your lands", "Dryad Arbor": "played as a land, so its kind is land",
     "Baxter Building": "its any-colour mana is a {4} ability", "Talon Gates of Madara": "its any-colour mana is a {1} ability",
+    "Cascade Bluffs": "its coloured mana is a {U/R} filter ability", "Frostboil Snarl": "enters tapped unless you reveal an Island or Mountain",
 }
 KO = ["creature", "land", "artifact", "enchantment", "planeswalker", "instant", "sorcery"]
 BT = {"Island": "I", "Mountain": "M", "Swamp": "S", "Plains": "P", "Forest": "F"}
@@ -67,7 +68,7 @@ def main():
             ty=sub.split()
             if c.get('ty') and c['ty']!=ty: P(f"types {c.get('ty')} vs {ty}")
             if not c.get('ty'): P(f"no creature types (should be {ty})")
-            if 'pt' in c and c['pt']!=[int(f['power']),int(f['toughness'])]: P(f"pt {c['pt']} vs {f['power']}/{f['toughness']}")
+            if 'pt' in c and f['power'].isdigit() and f['toughness'].isdigit() and c['pt']!=[int(f['power']),int(f['toughness'])]: P(f"pt {c['pt']} vs {f['power']}/{f['toughness']}")
             if 'pt' not in c: P(f"no pt in data (printed {f['power']}/{f['toughness']})")
         if c['k']=='land':
             lt="".join(BT[t] for t in sub.split() if t in BT)
