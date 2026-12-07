@@ -7,6 +7,10 @@
   "a": "Gary Ruddell",
   "f": "https://cards.scryfall.io/normal/front/6/a/6a28dd88-db90-4f02-8aa9-39051d2c4763.jpg?1783945151"
  },
+ "Adarkar Wastes": {
+  "a": "Piotr Dura",
+  "f": "https://cards.scryfall.io/normal/front/4/2/42e0aa15-639a-4e88-9bd8-ce5e7c7d7649.jpg?1783906017"
+ },
  "Aesi, Tyrant of Gyre Strait": {
   "a": "Viktor Titov",
   "f": "https://cards.scryfall.io/normal/front/6/7/673c21f8-02b6-4ac4-b2fc-df065b4ac662.jpg?1783909597"
@@ -18,6 +22,10 @@
  "Aetherize": {
   "a": "Alexandre Honoré",
   "f": "https://cards.scryfall.io/normal/front/1/e/1e5530fc-0291-4a17-b048-c5d24e6f51d8.jpg?1783909087"
+ },
+ "Akroma's Will": {
+  "a": "Antonio José Manzanedo",
+  "f": "https://cards.scryfall.io/normal/front/6/0/608cdbdb-6f7e-438a-bab0-0e7782435f0f.jpg?1783913897"
  },
  "Amphibian Downpour": {
   "a": "Omar Rayyan",
@@ -35,9 +43,25 @@
   "a": "Gonzalo Kenny",
   "f": "https://cards.scryfall.io/normal/front/6/c/6c5a93d6-d4ab-4062-bb3c-1b5330bf15ad.jpg?1783903672"
  },
+ "Ancient Copper Dragon": {
+  "a": "Antonio José Manzanedo",
+  "f": "https://cards.scryfall.io/normal/front/3/8/3836dddd-a7e4-499f-ad49-ce298aa65720.jpg?1783922745"
+ },
+ "Ancient Silver Dragon": {
+  "a": "Raoul Vitale",
+  "f": "https://cards.scryfall.io/normal/front/c/e/ced18935-4ce9-466e-a88d-2b14ff8f989f.jpg?1783922795"
+ },
  "Ancient Tomb": {
   "a": "Yeong-Hao Han",
   "f": "https://cards.scryfall.io/normal/front/b/d/bd3d4b4b-cf31-4f89-8140-9650edb03c7b.jpg?1783933762"
+ },
+ "Anguished Unmaking": {
+  "a": "Uzuri",
+  "f": "https://cards.scryfall.io/normal/front/8/a/8a6357d2-f77c-4df7-90cd-6e416e6405cc.jpg?1793021105"
+ },
+ "Apex Altisaur": {
+  "a": "Simon Dominic",
+  "f": "https://cards.scryfall.io/normal/front/1/e/1e6beba4-128c-418e-83ed-8a82afc0c39e.jpg?1783913862"
  },
  "Aphetto Alchemist": {
   "a": "Ron Spears",
@@ -54,6 +78,10 @@
  "Arcane Denial": {
   "a": "Bastien L. Deharme",
   "f": "https://cards.scryfall.io/normal/front/5/e/5eb843ef-b223-40d0-a461-54b16d188d0e.jpg?1783903242"
+ },
+ "Arcane Sanctum": {
+  "a": "Bastien Grivet",
+  "f": "https://cards.scryfall.io/normal/front/2/3/23d77f67-11a3-49b1-9594-68461cd08b04.jpg?1793021244"
  },
  "Arcane Signet": {
   "a": "Josu Solano",
@@ -75,6 +103,18 @@
   "a": "Michal Ivan",
   "f": "https://cards.scryfall.io/normal/front/4/0/40463be5-89e2-410b-9a4b-770f70d14293.jpg?1783911273"
  },
+ "Astral Dragon": {
+  "a": "Anastasia Ovchinnikova",
+  "f": "https://cards.scryfall.io/normal/front/6/7/670fbc63-4c9b-4e57-b53e-4ca4d7a224ba.jpg?1783922511"
+ },
+ "Atarka, World Render": {
+  "a": "Karl Kopinski",
+  "f": "https://cards.scryfall.io/normal/front/c/5/c569fab1-6901-40ab-b958-001698819585.jpg?1783907034"
+ },
+ "Authority of the Consuls": {
+  "a": "Lake Hurwitz",
+  "f": "https://cards.scryfall.io/normal/front/4/2/42ce2d7f-5924-47c0-b5ed-dacf9f9617a0.jpg?1783909087"
+ },
  "Avacyn's Pilgrim": {
   "a": "Jana Schirmer & Johannes Voss",
   "f": "https://cards.scryfall.io/normal/front/a/3/a390a7df-b8da-41aa-93e5-2c0db938a27e.jpg?1783925334"
@@ -86,6 +126,10 @@
  "Badlands": {
   "a": "Daarken",
   "f": "https://cards.scryfall.io/normal/front/7/3/73403d04-fe97-4830-8b80-16dd1a1a6cc1.jpg?1783939227"
+ },
+ "Balefire Dragon": {
+  "a": "Eric Deschamps",
+  "f": "https://cards.scryfall.io/normal/front/e/4/e4510ee2-8a2e-4fe5-94af-df420a6a35a0.jpg?1783907975"
  },
  "Basalt Monolith": {
   "a": "Yeong-Hao Han",
@@ -106,6 +150,10 @@
  "Bayou": {
   "a": "Karl Kopinski",
   "f": "https://cards.scryfall.io/normal/front/b/d/bd7567df-b4d8-41a8-8eac-c05afa784bfe.jpg?1783939226"
+ },
+ "Beast Within": {
+  "a": "Filipe Pagliuso",
+  "f": "https://cards.scryfall.io/normal/front/1/9/1929cf4b-0d18-4f7d-a631-621a378ff015.jpg?1793281367"
  },
  "Beetleback Chief": {
   "a": "Lorenzo Mastroianni",
@@ -132,6 +180,14 @@
   "b": "https://cards.scryfall.io/normal/back/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241",
   "f": "https://cards.scryfall.io/normal/front/4/4/44657ab1-0a6a-4a5f-9688-86f239083821.jpg?1783928241"
  },
+ "Black Market Connections": {
+  "a": "Xabi Gaztelua",
+  "f": "https://cards.scryfall.io/normal/front/9/d/9d9ca869-e68a-4f53-9f52-85c714dac6f3.jpg?1783903238"
+ },
+ "Blasphemous Act": {
+  "a": "Immanuela Crovius",
+  "f": "https://cards.scryfall.io/normal/front/7/d/7d4b1d44-126e-4987-9a9f-f0f9627a09cb.jpg?1783903234"
+ },
  "Blazing Crescendo": {
   "a": "Billy Christian",
   "f": "https://cards.scryfall.io/normal/front/8/4/8414a98c-0c79-4884-bc9b-061a6456b392.jpg?1789060147"
@@ -143,6 +199,10 @@
  "Blood Moon": {
   "a": "Franz Vohwinkel",
   "f": "https://cards.scryfall.io/normal/front/d/0/d072e9ca-aae7-45dc-8025-3ce590bae63f.jpg?1783930171"
+ },
+ "Bloodchief Ascension": {
+  "a": "Adi Granov",
+  "f": "https://cards.scryfall.io/normal/front/d/5/d56d1535-d9de-459f-bc31-0923f621e0e9.jpg?1783915683"
  },
  "Bloodstained Mire": {
   "a": "Bruce Brenneise",
@@ -156,6 +216,10 @@
   "a": "Cliff Nielsen",
   "f": "https://cards.scryfall.io/normal/front/3/f/3fcb85b6-ab5a-40db-aaae-555315f32877.jpg?1783946728"
  },
+ "Bolas's Citadel": {
+  "a": "Jonas De Ro",
+  "f": "https://cards.scryfall.io/normal/front/d/2/d2124603-d20e-40eb-97f0-a66323397ac2.jpg?1783933451"
+ },
  "Bond of Passion": {
   "a": "Izzy",
   "f": "https://cards.scryfall.io/normal/front/a/e/ae644e9d-9bc4-4ccd-aef4-3d0559948aa6.jpg?1783933433"
@@ -163,6 +227,10 @@
  "Bonders' Enclave": {
   "a": "Cliff Childs",
   "f": "https://cards.scryfall.io/normal/front/d/1/d174f42c-dcf2-4da9-812b-7e1d0991d466.jpg?1783911885"
+ },
+ "Bonehoard Dracosaur": {
+  "a": "Mark Zug",
+  "f": "https://cards.scryfall.io/normal/front/2/2/2220ed60-3f8f-4dd2-8319-6a06896a5350.jpg?1783913768"
  },
  "Boreal Druid": {
   "a": "Dan Dos Santos",
@@ -176,6 +244,10 @@
   "a": "Chris Ostrowski",
   "f": "https://cards.scryfall.io/normal/front/2/1/2135ac5a-187b-4dc9-8f82-34e8d1603416.jpg?1783923818"
  },
+ "Bountiful Promenade": {
+  "a": "Bastien Grivet",
+  "f": "https://cards.scryfall.io/normal/front/f/0/f0b11ba3-68ba-4067-af40-2a55e31b395e.jpg?1783903209"
+ },
  "Brain Freeze": {
   "a": "Tim Hildebrandt",
   "f": "https://cards.scryfall.io/normal/front/3/a/3a2d7cf9-dddb-4de3-b4f2-c52e3ec8fb4b.jpg?1783939313"
@@ -188,6 +260,10 @@
   "a": "Wayne England",
   "f": "https://cards.scryfall.io/normal/front/5/b/5b08b0a6-c94e-4407-8a24-c8202497b5f2.jpg?1783945058"
  },
+ "Bronzebeak Foragers": {
+  "a": "Brian Valeza",
+  "f": "https://cards.scryfall.io/normal/front/d/a/dadfcd91-3000-448e-a304-be425ff68644.jpg?1783913914"
+ },
  "Brudiclad, Telchor Engineer": {
   "a": "Daarken",
   "f": "https://cards.scryfall.io/normal/front/d/2/d24bf1df-5087-4ad6-a1aa-4eda2340cd8b.jpg?1783903759"
@@ -195,6 +271,14 @@
  "Cabal Ritual": {
   "a": "Greg Hildebrandt",
   "f": "https://cards.scryfall.io/normal/front/a/5/a5d85875-22da-4054-ae42-e85b472a6d5d.jpg?1783939296"
+ },
+ "Canopy Vista": {
+  "a": "John Thacker",
+  "f": "https://cards.scryfall.io/normal/front/d/b/dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a.jpg?1793281447"
+ },
+ "Carnelian Orb of Dragonkind": {
+  "a": "Lars Grant-West",
+  "f": "https://cards.scryfall.io/normal/front/6/d/6db2741d-2722-4eb7-b09d-0d81649c7ca2.jpg?1787562802"
  },
  "Cascade Bluffs": {
   "a": "Brandon Kitkouski",
@@ -207,6 +291,10 @@
  "Cavern of Souls": {
   "a": "Alayna Danner",
   "f": "https://cards.scryfall.io/normal/front/3/a/3aad15a2-8a1b-4460-9b06-e85863081878.jpg?1783913719"
+ },
+ "Caves of Koilos": {
+  "a": "Julian Kok Joon Wen",
+  "f": "https://cards.scryfall.io/normal/front/c/a/ca814c7c-9908-4727-b556-3f85bfd653ca.jpg?1789599896"
  },
  "Cerulean Wisps": {
   "a": "Jim Nelson",
@@ -244,6 +332,10 @@
   "a": "Volkan Baǵa",
   "f": "https://cards.scryfall.io/normal/front/f/3/f340cbf7-5bbe-45b9-a4bf-d1caa500ff93.jpg?1783930116"
  },
+ "Cinder Glade": {
+  "a": "Pace Wilder",
+  "f": "https://cards.scryfall.io/normal/front/e/c/ec93087a-5728-40e8-8625-a1d175d5252c.jpg?1783903207"
+ },
  "City of Brass": {
   "a": "Robin Olausson",
   "f": "https://cards.scryfall.io/normal/front/c/2/c21565d0-fc40-4d89-9b27-87c03385e0af.jpg?1783904153"
@@ -251,6 +343,10 @@
  "City of Traitors": {
   "a": "Kev Walker",
   "f": "https://cards.scryfall.io/normal/front/7/1/71624139-a255-48be-93ca-594a4beba487.jpg?1783938443"
+ },
+ "Clifftop Retreat": {
+  "a": "David Frasheski",
+  "f": "https://cards.scryfall.io/normal/front/f/7/f70e40ea-2cec-4896-bc22-3281aadcffe3.jpg?1793111978"
  },
  "Cloud Key": {
   "a": "Matt Stewart",
@@ -280,6 +376,10 @@
   "a": "Eric Wilkerson",
   "f": "https://cards.scryfall.io/normal/front/0/6/06a7ad3b-87d4-47f0-9450-facac00dfe97.jpg?1783903221"
  },
+ "Cream of the Crop": {
+  "a": "Howard Lyon",
+  "f": "https://cards.scryfall.io/normal/front/9/4/943be0ee-cab1-4678-9ee0-960919ed519e.jpg?1783904547"
+ },
  "Crimson Wisps": {
   "a": "Jim Nelson",
   "f": "https://cards.scryfall.io/normal/front/a/6/a65c81ff-fc5d-4191-93fb-52eb806457b7.jpg?1783942749"
@@ -296,6 +396,22 @@
   "a": "Pat Lewis",
   "f": "https://cards.scryfall.io/normal/front/1/c/1c28ab69-1a46-45af-a331-1f52f99a9da3.jpg?1783936203"
  },
+ "Cultivate": {
+  "a": "Ariel Orea",
+  "f": "https://cards.scryfall.io/normal/front/a/7/a78f5d3f-74d6-4ec1-89c4-e24639d3f4ba.jpg?1793281380"
+ },
+ "Curiosity": {
+  "a": "Igor Kieryluk",
+  "f": "https://cards.scryfall.io/normal/front/c/5/c5a0be10-c20f-4ac0-89a5-1770ecf48aad.jpg?1783930457"
+ },
+ "Curious Altisaur": {
+  "a": "Simon Dominic",
+  "f": "https://cards.scryfall.io/normal/front/8/3/83fb87d8-d6f6-4cb0-aca1-49e6fcb181b1.jpg?1783913908"
+ },
+ "Cursed Mirror": {
+  "a": "David Gaillet",
+  "f": "https://cards.scryfall.io/normal/front/1/e/1e82aa17-1eac-49e8-8a63-50357e564997.jpg?1789599820"
+ },
  "Cursed Totem": {
   "a": "Aaron Miller",
   "f": "https://cards.scryfall.io/normal/front/5/d/5dde91a9-7d2d-4a7b-861a-3d1c16ec79d9.jpg?1783926776"
@@ -308,9 +424,17 @@
   "a": "Nino Is",
   "f": "https://cards.scryfall.io/normal/front/1/1/11e12a84-e7be-4afc-a230-c2e644743fa8.jpg?1783903013"
  },
+ "Deadly Rollick": {
+  "a": "Izzy",
+  "f": "https://cards.scryfall.io/normal/front/0/e/0e13f735-54fa-42b6-aea4-ced33811d7d4.jpg?1783915679"
+ },
  "Deathrite Shaman": {
   "a": "Steve Argyle",
   "f": "https://cards.scryfall.io/normal/front/c/f/cfdb1c47-14be-491f-88b3-bed03489dbc5.jpg?1783913292"
+ },
+ "Decanter of Endless Water": {
+  "a": "Titus Lunter",
+  "f": "https://cards.scryfall.io/normal/front/5/1/518bbc36-58ea-44c4-a857-75a3aff058f5.jpg?1783922678"
  },
  "Defense Grid": {
   "a": "Mark Tedin",
@@ -328,6 +452,10 @@
   "a": "Inka Schulz",
   "f": "https://cards.scryfall.io/normal/front/7/1/71384418-173a-4f77-adab-56e52fa23692.jpg?1783916276"
  },
+ "Delney, Streetwise Lookout": {
+  "a": "Darren Tan",
+  "f": "https://cards.scryfall.io/normal/front/b/e/be219928-3d0e-4d00-b124-152ce8a8c13b.jpg?1783912925"
+ },
  "Demonic Consultation": {
   "a": "Rob Alexander",
   "f": "https://cards.scryfall.io/normal/front/1/d/1d779f19-3068-4976-b96b-8f93d156900b.jpg?1783942624"
@@ -340,6 +468,10 @@
   "a": "Zack Stella",
   "f": "https://cards.scryfall.io/normal/front/a/2/a24b4cb6-cebb-428b-8654-74347a6a8d63.jpg?1783915679"
  },
+ "Descendants' Path": {
+  "a": "Pauline Voss",
+  "f": "https://cards.scryfall.io/normal/front/6/e/6edb20a3-31f5-4bf9-a5e3-943d8d5a1def.jpg?1783904804"
+ },
  "Desperate Ritual": {
   "a": "Wayne Reynolds",
   "f": "https://cards.scryfall.io/normal/front/3/8/3825b85d-07df-43b9-a8d8-930863262d83.jpg?1783933809"
@@ -349,6 +481,10 @@
   "f": "https://cards.scryfall.io/normal/front/a/8/a8e9ea5a-5e10-4b77-baef-0352ff035483.jpg?1783911228",
   "b": "https://cards.scryfall.io/normal/back/a/8/a8e9ea5a-5e10-4b77-baef-0352ff035483.jpg?1783911228"
  },
+ "Dismember": {
+  "a": "Terese Nielsen",
+  "f": "https://cards.scryfall.io/normal/front/3/d/3d286cf6-3e16-4941-9326-1818b1e06d69.jpg?1783938413"
+ },
  "Dispel": {
   "a": "Chase Stone",
   "f": "https://cards.scryfall.io/normal/front/b/c/bceab6b3-6b64-4964-a501-ce806a6c13ad.jpg?1783938209"
@@ -357,17 +493,45 @@
   "a": "Campbell White",
   "f": "https://cards.scryfall.io/normal/front/c/7/c7a401b8-29fb-46ef-a663-427f66724d5c.jpg?1783922795"
  },
+ "Dracogenesis": {
+  "a": "Kai Carpenter",
+  "f": "https://cards.scryfall.io/normal/front/0/d/0d5674f9-22b2-45f9-902d-4fd245485c60.jpg?1783907362"
+ },
  "Dragon Fodder": {
   "a": "Volkan Baǵa",
   "f": "https://cards.scryfall.io/normal/front/f/9/f9abe517-f601-4784-8d62-2350bd755146.jpg?1783908954"
+ },
+ "Dragon Tempest": {
+  "a": "Camille Alquier",
+  "f": "https://cards.scryfall.io/normal/front/3/9/39ac7ad0-e570-4209-988c-7c0f9b9d2004.jpg?1783907139"
+ },
+ "Dragon's Hoard": {
+  "a": "Adam Paquette",
+  "f": "https://cards.scryfall.io/normal/front/3/e/3ee80876-6e87-46c4-a6fd-ff6752db3032.jpg?1783907014"
+ },
+ "Dragonborn Champion": {
+  "a": "Andrey Kuzinskiy",
+  "f": "https://cards.scryfall.io/normal/front/9/f/9f6e43a7-84b9-4e89-bfe1-442d08df34d8.jpg?1783926240"
+ },
+ "Dragonlord's Servant": {
+  "a": "Steve Prescott",
+  "f": "https://cards.scryfall.io/normal/front/b/e/be6fa0dc-74e7-4fad-9bdd-8e986612577a.jpg?1783907072"
  },
  "Dragonmaster Outcast": {
   "a": "Raymond Swanland",
   "f": "https://cards.scryfall.io/normal/front/a/4/a485edea-07cd-48dd-97e7-daeba85553d6.jpg?1783907071"
  },
+ "Dragonspeaker Shaman": {
+  "a": "Kev Walker",
+  "f": "https://cards.scryfall.io/normal/front/7/b/7b0a2799-197e-4d61-ab23-67d974458a05.jpg?1783926111"
+ },
  "Dramatic Reversal": {
   "a": "Maël Ollivier-Henry",
   "f": "https://cards.scryfall.io/normal/front/2/a/2ad14406-4504-4951-83f0-82c298964d6c.jpg?1783904806"
+ },
+ "Drowned Catacomb": {
+  "a": "Lordigan",
+  "f": "https://cards.scryfall.io/normal/front/7/f/7f6615d6-4307-43fe-a9a1-d2ef956246d0.jpg?1793021277"
  },
  "Dryad Arbor": {
   "a": "Eric Fortune",
@@ -381,6 +545,14 @@
   "a": "Alexander Forssberg",
   "f": "https://cards.scryfall.io/normal/front/5/c/5c83074d-0c9b-4b58-94ca-d75240485579.jpg?1783932578"
  },
+ "Earthquake Dragon": {
+  "a": "Johan Grenier",
+  "f": "https://cards.scryfall.io/normal/front/b/f/bfedfd30-8075-429e-a0fa-4919920c8632.jpg?1783922715"
+ },
+ "Earthshaker Dreadmaw": {
+  "a": "Jesper Ejsing",
+  "f": "https://cards.scryfall.io/normal/front/c/d/cdcbba6f-aa54-44be-a3b0-f712fa8bd5ad.jpg?1783913748"
+ },
  "Eldritch Evolution": {
   "a": "Jason Rainville",
   "f": "https://cards.scryfall.io/normal/front/6/0/606caf13-c0d3-4a61-9a1a-32f13b6448ab.jpg?1783908101"
@@ -388,6 +560,10 @@
  "Electro, Assaulting Battery": {
   "a": "Piotr Dura",
   "f": "https://cards.scryfall.io/normal/front/d/6/d672cfad-e656-47f8-bf93-64f262aff33e.jpg?1783905338"
+ },
+ "Elemental Bond": {
+  "a": "David Gaillet",
+  "f": "https://cards.scryfall.io/normal/front/8/e/8efbc925-54ac-4dda-82af-9091b1cf2fda.jpg?1783907049"
  },
  "Elves of Deep Shadow": {
   "a": "Justin Sweet",
@@ -405,6 +581,10 @@
   "a": "Jonas De Ro",
   "f": "https://cards.scryfall.io/normal/front/a/b/ab95f6e7-b806-47fe-a071-6c38b3176d94.jpg?1783933367"
  },
+ "Emet-Selch of the Third Seat": {
+  "a": "Magali Villeneuve",
+  "f": "https://cards.scryfall.io/normal/front/d/d/dd3141de-633e-48e3-a89f-a91339f5e882.jpg?1783906347"
+ },
  "Empty the Warrens": {
   "a": "Johan Grenier",
   "f": "https://cards.scryfall.io/normal/front/e/9/e9116aa0-1993-4f4a-9a1d-0561d0fbcba9.jpg?1787679719"
@@ -413,9 +593,21 @@
   "a": "Paolo Parente",
   "f": "https://cards.scryfall.io/normal/front/b/7/b770471c-1bf7-4179-8418-dcd790ca5405.jpg?1783911523"
  },
+ "Enduring Tenacity": {
+  "a": "Isis",
+  "f": "https://cards.scryfall.io/normal/front/d/5/d5756d4b-3068-412c-8643-880d3459151e.jpg?1783909481"
+ },
  "Enduring Vitality": {
   "a": "Valera Lutfullina",
   "f": "https://cards.scryfall.io/normal/front/9/d/9d76a30c-0431-4334-892a-9822dda9671a.jpg?1783909457"
+ },
+ "Enlightened Tutor": {
+  "a": "Howard Lyon",
+  "f": "https://cards.scryfall.io/normal/front/1/c/1c9675fb-1a89-420f-aea8-50e0642f549c.jpg?1783918516"
+ },
+ "Ephemerate": {
+  "a": "Bastien L. Deharme",
+  "f": "https://cards.scryfall.io/normal/front/2/d/2da5f3f8-5eef-498f-ba2c-2f3fbc3745aa.jpg?1783933164"
  },
  "Errant, Street Artist": {
   "a": "Justine Cruz",
@@ -429,6 +621,15 @@
   "a": "Seb McKinnon",
   "f": "https://cards.scryfall.io/normal/front/c/9/c94b37df-aaa5-4981-be3b-c934a7971123.jpg?1783908166"
  },
+ "Etali, Primal Conqueror // Etali, Primal Sickness": {
+  "a": "Ryan Pancoast",
+  "f": "https://cards.scryfall.io/normal/front/9/5/95c14c4d-6c16-4826-8d93-d89ad04aee09.jpg?1783916997",
+  "b": "https://cards.scryfall.io/normal/back/9/5/95c14c4d-6c16-4826-8d93-d89ad04aee09.jpg?1783916997"
+ },
+ "Etali, Primal Storm": {
+  "a": "Raymond Swanland",
+  "f": "https://cards.scryfall.io/normal/front/b/6/b6af9894-95b5-4c8e-902f-a9ba70f02e4a.jpg?1783909067"
+ },
  "Exotic Orchard": {
   "a": "Leon Tukker",
   "f": "https://cards.scryfall.io/normal/front/0/a/0a4a51a3-fb8b-4611-8f94-fbcab547423c.jpg?1793021293"
@@ -440,6 +641,10 @@
  "Expedition Map": {
   "a": "Franz Vohwinkel",
   "f": "https://cards.scryfall.io/normal/front/0/8/08e66835-c228-48fa-bcaa-eb96edbd4f5a.jpg?1783908888"
+ },
+ "Exsanguinate": {
+  "a": "Marie Magny",
+  "f": "https://cards.scryfall.io/normal/front/f/1/f11d7311-4066-4a5d-ba28-9857fa707a0b.jpg?1783909073"
  },
  "Fable of the Mirror-Breaker // Reflection of Kiki-Jiki": {
   "a": "Joseph Meehan",
@@ -453,6 +658,14 @@
  "Faithless Looting": {
   "a": "Gabor Szikszai",
   "f": "https://cards.scryfall.io/normal/front/f/c/fc019ffa-4461-4f3d-ab8d-e4d20e77ca0c.jpg?1783903774"
+ },
+ "Farewell": {
+  "a": "Seb McKinnon",
+  "f": "https://cards.scryfall.io/normal/front/1/1/114d2180-093b-4838-97ad-badbc8ee50b0.jpg?1783913032"
+ },
+ "Farseek": {
+  "a": "Piotr Dura",
+  "f": "https://cards.scryfall.io/normal/front/d/d/dde15e36-ad2d-4438-9b51-78a04bc80779.jpg?1793281387"
  },
  "Fellwar Stone": {
   "a": "John Avon",
@@ -478,6 +691,10 @@
   "a": "Greg Hildebrandt & Tim Hildebrandt",
   "f": "https://cards.scryfall.io/normal/front/f/b/fb80afc3-4887-42a0-afb2-7fa997981fb2.jpg?1783945470"
  },
+ "Finale of Devastation": {
+  "a": "Bayard Wu",
+  "f": "https://cards.scryfall.io/normal/front/b/1/b10d99bf-b2ce-4443-b924-ff0eb8be1033.jpg?1783915632"
+ },
  "Fire Covenant": {
   "a": "Jeff Miracola",
   "f": "https://cards.scryfall.io/normal/front/1/a/1a13437b-e0c7-4ca9-a0e2-b8cb1b5813ec.jpg?1783911521"
@@ -501,6 +718,10 @@
  "Flashback": {
   "a": "Flavio Greco Paglia",
   "f": "https://cards.scryfall.io/normal/front/1/b/1b832fda-d7c4-4566-884c-2a8b6da15488.jpg?1783903669"
+ },
+ "Flawless Maneuver": {
+  "a": "Zoltan Boros",
+  "f": "https://cards.scryfall.io/normal/front/3/f/3ffe82a4-584e-4ebd-9551-a745bed01e26.jpg?1789599786"
  },
  "Flick a Coin": {
   "a": "Andreia Ugrai",
@@ -554,6 +775,10 @@
   "a": "Scott M. Fischer",
   "f": "https://cards.scryfall.io/normal/front/c/4/c47ee6f6-50c1-4f56-b9ce-4c309bfb92ca.jpg?1783935178"
  },
+ "Frontier Bivouac": {
+  "a": "Andrea Piparo",
+  "f": "https://cards.scryfall.io/normal/front/4/8/48810b27-0646-4ff9-9d4d-c6d09b2e0267.jpg?1783904530"
+ },
  "Frostboil Snarl": {
   "a": "Shahab Alizadeh",
   "f": "https://cards.scryfall.io/normal/front/a/8/a8293bc2-4858-43bc-bb6d-f6bec8304341.jpg?1793112011"
@@ -574,17 +799,57 @@
   "a": "Andrew Goldhawk",
   "f": "https://cards.scryfall.io/normal/front/8/e/8e37fae5-ddd0-4e16-8581-71579f89d9c5.jpg?1783918462"
  },
+ "Ganax, Astral Hunter": {
+  "a": "Aaron Miller",
+  "f": "https://cards.scryfall.io/normal/front/9/f/9f5bb319-29b2-4a7c-82e9-f8b5e47909a1.jpg?1783922742"
+ },
+ "Garruk's Uprising": {
+  "a": "Wisnu Tan",
+  "f": "https://cards.scryfall.io/normal/front/b/5/b58c4033-f764-42f6-966f-b7202a2babbf.jpg?1783904546"
+ },
+ "Geist of Saint Thalia": {
+  "a": "Ryan Pancoast",
+  "f": "https://cards.scryfall.io/normal/front/9/c/9c334530-0880-46b5-a358-9603eee3cecf.jpg?1789128026"
+ },
  "Gemstone Caverns": {
   "a": "Martina Pilcerova",
   "f": "https://cards.scryfall.io/normal/front/7/f/7f273641-c5f3-48bc-b89e-3cff52d26a0b.jpg?1783927750"
+ },
+ "Generous Gift": {
+  "a": "David Álvarez",
+  "f": "https://cards.scryfall.io/normal/front/c/3/c3f9b454-97e9-4c77-b37a-e974221ae385.jpg?1783903247"
+ },
+ "Ghalta and Mavren": {
+  "a": "Zezhou Chen",
+  "f": "https://cards.scryfall.io/normal/front/a/9/a9ec900f-1e31-4440-a75a-20b256734d5b.jpg?1783916955"
+ },
+ "Ghalta, Primal Hunger": {
+  "a": "Chase Stone",
+  "f": "https://cards.scryfall.io/normal/front/6/a/6a9c39e4-a8cf-42dd-8d0e-45634b335546.jpg?1783909058"
+ },
+ "Ghalta, Stampede Tyrant": {
+  "a": "Lars Grant-West",
+  "f": "https://cards.scryfall.io/normal/front/7/2/72e805e9-69be-45c1-aa04-f460641a0c1e.jpg?1783913747"
+ },
+ "Ghostly Prison": {
+  "a": "Wayne England",
+  "f": "https://cards.scryfall.io/normal/front/e/1/e1f723a8-0be9-4270-b451-a52d6b2fda4e.jpg?1783903809"
  },
  "Gilded Drake": {
   "a": "Bob Eggleton",
   "f": "https://cards.scryfall.io/normal/front/8/d/8de3fdae-cc2c-4a14-b15b-4fe1a983dfbf.jpg?1783946361"
  },
+ "Gishath, Sun's Avatar": {
+  "a": "Zack Stella",
+  "f": "https://cards.scryfall.io/normal/front/b/c/bc4a65de-23b5-48f0-b8b7-94608eaced3e.jpg?1783913733"
+ },
  "Gitaxian Probe": {
   "a": "Chippy",
   "f": "https://cards.scryfall.io/normal/front/9/9/995486ce-58bb-4753-a812-0ca73ef1a235.jpg?1783941320"
+ },
+ "Glacial Fortress": {
+  "a": "Nadia Hurianova",
+  "f": "https://cards.scryfall.io/normal/front/d/3/d306154a-7adb-4b35-b0cf-9c8d2fc1f72f.jpg?1793021313"
  },
  "Gleaming Splendor": {
   "a": "Kekai Kotaki",
@@ -594,9 +859,17 @@
   "a": "Filip Burburan",
   "f": "https://cards.scryfall.io/normal/front/b/3/b36a1bc7-a080-4fb6-b975-c59bb33a090a.jpg?1783917147"
  },
+ "Godless Shrine": {
+  "a": "John Thacker",
+  "f": "https://cards.scryfall.io/normal/front/8/f/8fbd1ae0-3d4c-492a-a1ea-85a95fa3d7b6.jpg?1784036826"
+ },
  "Gogo, Mysterious Mime": {
   "a": "Lee Woo-chul",
   "f": "https://cards.scryfall.io/normal/front/0/d/0db05dc8-03f8-4ab4-9ca3-2aaaa0099eb4.jpg?1783906356"
+ },
+ "Goldspan Dragon": {
+  "a": "Andrew Mar",
+  "f": "https://cards.scryfall.io/normal/front/8/4/848c1951-90fa-4f01-9aed-76f1afcd9995.jpg?1783903774"
  },
  "Grapeshot": {
   "a": "Irvin Rodriguez",
@@ -622,6 +895,10 @@
   "a": "Steve Prescott",
   "f": "https://cards.scryfall.io/normal/front/7/e/7ee387b7-18e4-41b7-aefe-f2b5954e3051.jpg?1783920043"
  },
+ "Hallowed Fountain": {
+  "a": "Piotr Dura",
+  "f": "https://cards.scryfall.io/normal/front/b/7/b7285986-7e08-4969-86ef-452dc5bfdd9f.jpg?1784036830"
+ },
  "Harmonic Prodigy": {
   "a": "Nathaniel Himawan",
   "f": "https://cards.scryfall.io/normal/front/6/3/63a565e3-d7a8-469d-898f-49fef634c107.jpg?1783903818"
@@ -629,6 +906,10 @@
  "Haste Magic": {
   "a": "David Astruga",
   "f": "https://cards.scryfall.io/normal/front/3/a/3af9d100-70ee-4c6c-a762-11a0c4f3ef6f.jpg?1783906605"
+ },
+ "Haven of the Spirit Dragon": {
+  "a": "Raymond Swanland",
+  "f": "https://cards.scryfall.io/normal/front/d/0/d0c552da-874e-49eb-b221-47220b8b7786.jpg?1783906982"
  },
  "Heat Shimmer": {
   "a": "Franz Vohwinkel",
@@ -638,13 +919,33 @@
   "a": "Andrew Mar",
   "f": "https://cards.scryfall.io/normal/front/5/2/5260f8ae-805b-4eae-badf-62de0f768867.jpg?1783912824"
  },
+ "Helm of the Ghastlord": {
+  "a": "Franz Vohwinkel",
+  "f": "https://cards.scryfall.io/normal/front/6/5/653dd5b7-1ad3-4df1-bd2a-4e6ae362a8a2.jpg?1783942732"
+ },
+ "Heroic Intervention": {
+  "a": "Carlos C Diaz",
+  "f": "https://cards.scryfall.io/normal/front/2/e/2ed6abbe-3ec0-48a9-94ad-e62660a63de0.jpg?1793281401"
+ },
  "Hexing Squelcher": {
   "a": "Matt Stewart",
   "f": "https://cards.scryfall.io/normal/front/6/7/674960ce-ff33-4d5e-a24a-a4582b2e9809.jpg?1783904442"
  },
+ "Hinterland Harbor": {
+  "a": "Runa I. Rosenberger",
+  "f": "https://cards.scryfall.io/normal/front/b/e/be99af65-ca51-48f4-a004-baf21e267cc8.jpg?1793281457"
+ },
  "Hordeling Outburst": {
   "a": "Zoltan Boros",
   "f": "https://cards.scryfall.io/normal/front/e/4/e4138531-ef42-4c56-864e-d3525a4f2082.jpg?1783935146"
+ },
+ "Hulking Raptor": {
+  "a": "Néstor Ossandón Leal",
+  "f": "https://cards.scryfall.io/normal/front/4/5/45f763af-5a6a-404c-8e8c-4dbed71277bc.jpg?1783913745"
+ },
+ "Hunting Velociraptor": {
+  "a": "Caio Monteiro",
+  "f": "https://cards.scryfall.io/normal/front/e/2/e2c5c161-49c5-404d-bd8e-86e634222232.jpg?1783913639"
  },
  "Ignoble Hierarch": {
   "a": "Victor Adame Minguez",
@@ -702,6 +1003,10 @@
   "a": "Eren Arik",
   "f": "https://cards.scryfall.io/normal/front/1/3/1335d293-3dd2-4f13-bd2c-22181f4528ee.jpg?1791578424"
  },
+ "Isolated Chapel": {
+  "a": "Arthur Yuan",
+  "f": "https://cards.scryfall.io/normal/front/e/9/e992b8e8-1d0c-4c44-b413-10d6596c9b23.jpg?1793021328"
+ },
  "Izzet Signet": {
   "a": "Raoul Vitale",
   "f": "https://cards.scryfall.io/normal/front/d/5/d5e141ad-5cb8-416b-9acf-bce1baeb6b6b.jpg?1789599844"
@@ -709,6 +1014,18 @@
  "Jeska's Will": {
   "a": "Izzy",
   "f": "https://cards.scryfall.io/normal/front/9/9/99e0c371-1024-4432-9fd9-3bc29c8d38e4.jpg?1783912996"
+ },
+ "Jetmir's Garden": {
+  "a": "Kasia 'Kafis' Zielińska",
+  "f": "https://cards.scryfall.io/normal/front/2/6/26d40e03-6de4-4373-9fbf-04c1dd79e995.jpg?1783923058"
+ },
+ "Jungle Shrine": {
+  "a": "Wayne Reynolds",
+  "f": "https://cards.scryfall.io/normal/front/0/b/0b1a84b6-4202-4413-80ed-4142c51e619a.jpg?1783904523"
+ },
+ "Kambal, Consul of Allocation": {
+  "a": "Vincent Proce",
+  "f": "https://cards.scryfall.io/normal/front/b/3/b3e47d49-e5b5-487b-a1ec-373dbf89b2ec.jpg?1783921824"
  },
  "Kari Zev's Expertise": {
   "a": "Jason Rainville",
@@ -723,17 +1040,41 @@
   "a": "Ilse Gort",
   "f": "https://cards.scryfall.io/normal/front/0/1/0112ebfb-55ad-401c-9dc5-ffd829f5b5bf.jpg?1783927379"
  },
+ "Ketria Triome": {
+  "a": "Sam Burley",
+  "f": "https://cards.scryfall.io/normal/front/a/2/a249b1f4-2b22-4b67-a207-e0c4ae95d2e1.jpg?1783931001"
+ },
  "Kiki-Jiki, Mirror Breaker": {
   "a": "Steven Belledin",
   "f": "https://cards.scryfall.io/normal/front/a/2/a2ff0ee3-9600-4c7d-acec-6ec90595384e.jpg?1783935527"
+ },
+ "Kindred Discovery": {
+  "a": "Stephanie Hans",
+  "f": "https://cards.scryfall.io/normal/front/1/9/19bdedb2-768b-4adf-8193-917a10c8f729.jpg?1783903239"
+ },
+ "Kinjalli's Sunwing": {
+  "a": "Simon Dominic",
+  "f": "https://cards.scryfall.io/normal/front/0/4/04421508-b5ac-4466-9f77-dfef478d3cc2.jpg?1783913896"
  },
  "Kinnan, Bonder Prodigy": {
   "a": "Jason Rainville",
   "f": "https://cards.scryfall.io/normal/front/6/3/63cda4a0-0dff-4edb-ae67-a2b7e2971350.jpg?1783931023"
  },
+ "Klauth, Unrivaled Ancient": {
+  "a": "Andrew Mar",
+  "f": "https://cards.scryfall.io/normal/front/7/f/7f5cf828-17b2-4105-9a9a-ee0ab720c2ee.jpg?1783926239"
+ },
  "Kodama of the East Tree": {
   "a": "Daarken",
   "f": "https://cards.scryfall.io/normal/front/a/f/af5105ee-09e2-4344-ab39-00f0e9034c47.jpg?1783928789"
+ },
+ "Kodama's Reach": {
+  "a": "John Avon",
+  "f": "https://cards.scryfall.io/normal/front/9/0/90c423cc-1264-4067-9c50-e7c88c68ef2d.jpg?1783904544"
+ },
+ "Korlessa, Scale Singer": {
+  "a": "Jesper Ejsing",
+  "f": "https://cards.scryfall.io/normal/front/f/e/fe2d08ac-6c24-4158-87a1-c59d1cd447a8.jpg?1783922690"
  },
  "Krark, the Thumbless": {
   "a": "Mathias Kollros",
@@ -750,6 +1091,10 @@
  "Krenko, Tin Street Kingpin": {
   "a": "Viko Menezes",
   "f": "https://cards.scryfall.io/normal/front/2/f/2f5689e2-d8a2-442b-8027-f89686adcb67.jpg?1783917146"
+ },
+ "Lathliss, Dragon Queen": {
+  "a": "Alex Konstad",
+  "f": "https://cards.scryfall.io/normal/front/0/c/0cb48015-627b-49cd-8dc3-d446e82b8172.jpg?1783907068"
  },
  "Leap": {
   "a": "Kev Walker",
@@ -770,6 +1115,10 @@
  "Lightning Bolt": {
   "a": "Milivoj Ćeran",
   "f": "https://cards.scryfall.io/normal/front/7/6/7673784e-db4b-43a1-8d55-1bb9fc1e284f.jpg?1783903008"
+ },
+ "Lightning Greaves": {
+  "a": "Borja Pindado",
+  "f": "https://cards.scryfall.io/normal/front/6/5/659ef698-96ea-4fa9-b63c-0da93a2d1e78.jpg?1793197566"
  },
  "Lion's Eye Diamond": {
   "a": "Lindsey Look",
@@ -803,6 +1152,14 @@
   "a": "Joe Slucher",
   "f": "https://cards.scryfall.io/normal/front/d/4/d4d469ea-824b-4eff-82e8-2a0b9b4c0e2d.jpg?1783907066"
  },
+ "Lyse Hext": {
+  "a": "Ramza Psyru",
+  "f": "https://cards.scryfall.io/normal/front/9/7/97845ece-ceef-468c-a4e3-6fde1413c9f0.jpg?1783906345"
+ },
+ "Maelstrom of the Spirit Dragon": {
+  "a": "Carlos Palma Cruchaga",
+  "f": "https://cards.scryfall.io/normal/front/c/4/c4e90bfb-d9a5-48a9-9ff9-b0f50a813eee.jpg?1783907278"
+ },
  "Magewright's Stone": {
   "a": "Carl Critchlow",
   "f": "https://cards.scryfall.io/normal/front/d/2/d27e8442-91ce-4106-bfc6-a1f6e0e34c2d.jpg?1783943382"
@@ -835,6 +1192,10 @@
   "a": "Christine Choi",
   "f": "https://cards.scryfall.io/normal/front/c/1/c1a31d52-a407-4ded-bfca-cc812f11afa0.jpg?1783921790"
  },
+ "Marauding Raptor": {
+  "a": "Bayard Wu",
+  "f": "https://cards.scryfall.io/normal/front/0/b/0b5cf2aa-f6dd-47d2-a57f-0ae2308c0f9a.jpg?1783913864"
+ },
  "Marsh Flats": {
   "a": "Izzy",
   "f": "https://cards.scryfall.io/normal/front/9/d/9db3ba6d-eb7f-4f5b-9a3b-c6239c3baa42.jpg?1783926796"
@@ -859,6 +1220,10 @@
   "a": "Danny Schwartz",
   "f": "https://cards.scryfall.io/normal/front/5/0/509bf254-8a2b-4dfa-9ae5-386321b35e8b.jpg?1783910819"
  },
+ "Miirym, Sentinel Wyrm": {
+  "a": "Kekai Kotaki",
+  "f": "https://cards.scryfall.io/normal/front/a/9/a934590b-5c70-4f07-af67-fbe817a99531.jpg?1783922689"
+ },
  "Minamo, School at Water's Edge": {
   "a": "Jeremy Jarvis",
   "f": "https://cards.scryfall.io/normal/front/7/5/7536292c-da25-41c8-ba28-1e35758a7f3d.jpg?1783944273"
@@ -870,6 +1235,10 @@
  "Mindbreak Trap": {
   "a": "Christopher Moeller",
   "f": "https://cards.scryfall.io/normal/front/4/f/4f51140b-6254-431a-8810-94307bfdfbbe.jpg?1783942162"
+ },
+ "Mindcrank": {
+  "a": "Chris Rahn",
+  "f": "https://cards.scryfall.io/normal/front/8/8/8858a941-8175-476d-8177-2db4ffdcb3ad.jpg?1783922388"
  },
  "Mirror Shield": {
   "a": "Dan Murayama Scott",
@@ -895,9 +1264,17 @@
   "a": "Justyna Dura",
   "f": "https://cards.scryfall.io/normal/front/f/d/fdbe1ac1-461f-4746-a8d8-6c8dea2c97c6.jpg?1783912001"
  },
+ "Monster Manual // Zoological Study": {
+  "a": "David Gaillet",
+  "f": "https://cards.scryfall.io/normal/front/2/7/27223ee4-970a-438a-beff-a1b13b14aff4.jpg?1783922711"
+ },
  "Morphic Pool": {
   "a": "Pierre Loyvet",
   "f": "https://cards.scryfall.io/normal/front/5/6/5667b84e-38d1-4583-80ec-2c4584a81ee8.jpg?1793021331"
+ },
+ "Mosswort Bridge": {
+  "a": "Joan Piqué Llorens",
+  "f": "https://cards.scryfall.io/normal/front/f/b/fbf2148a-e8d8-453f-9901-2941bf0d15d4.jpg?1793281466"
  },
  "Mountain": {
   "a": "VEN",
@@ -910,6 +1287,10 @@
  "Mox Diamond": {
   "a": "Dan Frazier",
   "f": "https://cards.scryfall.io/normal/front/b/f/bf9fecfd-d122-422f-bd0a-5bf69b434dfe.jpg?1783938445"
+ },
+ "Mox Jasper": {
+  "a": "Steven Belledin",
+  "f": "https://cards.scryfall.io/normal/front/a/8/a851d2d3-7e93-4887-bee5-4d6c9aaf9419.jpg?1783907282"
  },
  "Mox Opal": {
   "a": "Volkan Baǵa",
@@ -926,6 +1307,10 @@
  "Narset's Reversal": {
   "a": "Nathaniel Himawan",
   "f": "https://cards.scryfall.io/normal/front/4/e/4ede8d68-6870-445c-b140-da98adbc246a.jpg?1783907140"
+ },
+ "Nature's Lore": {
+  "a": "Monztre",
+  "f": "https://cards.scryfall.io/normal/front/6/a/6a55cafa-cb5c-482c-b3c9-1b1f4f0c698d.jpg?1793281413"
  },
  "Nature's Rhythm": {
   "a": "Liiga Smilshkalne",
@@ -967,9 +1352,21 @@
   "a": "Norikatsu Miyoshi",
   "f": "https://cards.scryfall.io/normal/front/c/e/ce96a826-53a0-4029-bf34-46779d133b13.jpg?1783904984"
  },
+ "Old Gnawbone": {
+  "a": "Filip Burburan",
+  "f": "https://cards.scryfall.io/normal/front/7/7/77ceba8b-de19-4db8-b5a7-f5df49bf241f.jpg?1783926458"
+ },
+ "Ophidian Eye": {
+  "a": "Zoltan Boros & Gabor Szikszai",
+  "f": "https://cards.scryfall.io/normal/front/2/6/26836ff5-b3c3-4b10-af1e-df3658781cb2.jpg?1783943242"
+ },
  "Opposition Agent": {
   "a": "Scott Murphy",
   "f": "https://cards.scryfall.io/normal/front/0/8/086f97e9-8b62-44f3-b467-149c2ac5ca78.jpg?1783928831"
+ },
+ "Orcish Bowmasters": {
+  "a": "Maxim Kostin",
+  "f": "https://cards.scryfall.io/normal/front/7/c/7c024bae-5631-4e20-ac69-df392ac9e109.jpg?1783916299"
  },
  "Orim's Chant": {
   "a": "Kev Walker",
@@ -978,6 +1375,10 @@
  "Otawara, Soaring City": {
   "a": "Alayna Danner",
   "f": "https://cards.scryfall.io/normal/front/4/8/486d7edc-d983-41f0-8b78-c99aecd72996.jpg?1783923816"
+ },
+ "Otepec Huntmaster": {
+  "a": "Daarken",
+  "f": "https://cards.scryfall.io/normal/front/0/0/00a87f71-8dbe-44e1-b69b-a03f6ab62055.jpg?1783913863"
  },
  "Otherworldly Outburst": {
   "a": "Kieran Yanner",
@@ -991,9 +1392,33 @@
   "a": "Jason Chan",
   "f": "https://cards.scryfall.io/normal/front/1/e/1ed4c0bb-b710-44a1-b8bc-6bd11c27b8b8.jpg?1783927843"
  },
+ "Panharmonicon": {
+  "a": "Volkan Baǵa",
+  "f": "https://cards.scryfall.io/normal/front/9/9/998d0cc8-ca2a-41c3-ab65-d05c26ab8278.jpg?1783921789"
+ },
+ "Pantlaza, Sun-Favored": {
+  "a": "Sam Burley",
+  "f": "https://cards.scryfall.io/normal/front/2/5/2524645e-b066-4351-885b-10faa8d819d7.jpg?1783913937"
+ },
+ "Papalymo Totolymo": {
+  "a": "Immanuela Crovius",
+  "f": "https://cards.scryfall.io/normal/front/0/b/0b876b1e-fcf4-4e5c-81b0-1080ac8099ed.jpg?1783906343"
+ },
+ "Parallel Lives": {
+  "a": "Steve Prescott",
+  "f": "https://cards.scryfall.io/normal/front/0/1/01033dae-fec1-41f2-b7f2-cc6a43331790.jpg?1783940912"
+ },
  "Past in Flames": {
   "a": "Anna Steinbauer",
   "f": "https://cards.scryfall.io/normal/front/2/b/2b7472f4-37b0-439f-b4ac-80706d40d191.jpg?1783936642"
+ },
+ "Path of Ancestry": {
+  "a": "Arthur Yuan",
+  "f": "https://cards.scryfall.io/normal/front/4/a/4ac05a29-0722-4d8b-80e9-a46c38491c14.jpg?1793021342"
+ },
+ "Path to Exile": {
+  "a": "Pierre Raveneau",
+  "f": "https://cards.scryfall.io/normal/front/c/b/cba7cf86-a9e7-4022-bb46-d9b0f136f3ca.jpg?1793197463"
  },
  "Patriar's Seal": {
   "a": "Kamila Szutenberg",
@@ -1020,9 +1445,17 @@
   "a": "Anthony Palumbo",
   "f": "https://cards.scryfall.io/normal/front/7/7/776899f8-e977-42b7-8b54-6f726a349e3c.jpg?1783921789"
  },
+ "Plains": {
+  "a": "Shahab Alizadeh",
+  "f": "https://cards.scryfall.io/normal/front/0/9/09ac862f-0a51-44dd-b86f-9412b8218b13.jpg?1791578423"
+ },
  "Polluted Delta": {
   "a": "Chris Ostrowski",
   "f": "https://cards.scryfall.io/normal/front/6/e/6e288374-2b71-4ace-b1d2-a19fee6cb4af.jpg?1783911240"
+ },
+ "Polyraptor": {
+  "a": "Mark Behm",
+  "f": "https://cards.scryfall.io/normal/front/f/8/f8965a3a-93fe-4021-a665-b6013bdc86f7.jpg?1783935282"
  },
  "Ponder": {
   "a": "Dan Murayama Scott",
@@ -1031,6 +1464,10 @@
  "Pongify": {
   "a": "Andreia Ugrai",
   "f": "https://cards.scryfall.io/normal/front/2/9/299aa687-97a4-4fdd-8e73-2069e20fae43.jpg?1793111884"
+ },
+ "Prairie Stream": {
+  "a": "Carlos Dattoli",
+  "f": "https://cards.scryfall.io/normal/front/d/d/dd3d841f-9bac-4b4d-bf21-2dfadd1397fc.jpg?1793021358"
  },
  "Press into Service": {
   "a": "Steve Prescott",
@@ -1043,6 +1480,10 @@
  "Prismatic Vista": {
   "a": "Sam Burley",
   "f": "https://cards.scryfall.io/normal/front/e/3/e37da81e-be12-45a2-9128-376f1ad7b3e8.jpg?1783933066"
+ },
+ "Propaganda": {
+  "a": "Borja Pindado",
+  "f": "https://cards.scryfall.io/normal/front/a/c/ac943e31-26bc-4b54-b73f-460e6e402d86.jpg?1783903239"
  },
  "Psychic Pickpocket": {
   "a": "Will Gist",
@@ -1064,9 +1505,17 @@
   "a": "Alexander Skripnikov",
   "f": "https://cards.scryfall.io/normal/front/5/6/561caecd-e065-48f6-8fde-85b938794ed3.jpg?1783903239"
  },
+ "Quartzwood Crasher": {
+  "a": "Antonio José Manzanedo",
+  "f": "https://cards.scryfall.io/normal/front/d/3/d39e00aa-9af9-4e53-8540-3fb56009c9b4.jpg?1783913847"
+ },
  "Quirion Ranger": {
   "a": "Allen Williams",
   "f": "https://cards.scryfall.io/normal/front/3/2/320fdf89-e158-41c5-b0bf-fee9dec36a75.jpg?1783926781"
+ },
+ "Raffine's Tower": {
+  "a": "Sam White",
+  "f": "https://cards.scryfall.io/normal/front/a/2/a2c56479-4bee-4edb-80d7-4af010b7c793.jpg?1783923055"
  },
  "Ragavan, Nimble Pilferer": {
   "a": "Simon Dominic",
@@ -1085,9 +1534,17 @@
   "a": "Ekaterina Burmak",
   "f": "https://cards.scryfall.io/normal/front/e/e/ee7292f7-1c7e-449c-9c52-7584d6a14c2c.jpg?1783916278"
  },
+ "Rampant Growth": {
+  "a": "Raymond Bonilla",
+  "f": "https://cards.scryfall.io/normal/front/0/9/099c081d-06ae-4ca5-ab3b-f70d01509258.jpg?1793281421"
+ },
  "Rapid Hybridization": {
   "a": "Jack Wang",
   "f": "https://cards.scryfall.io/normal/front/c/c/ccda5bda-5afd-4548-bd48-12c780bfa68b.jpg?1783903791"
+ },
+ "Ravenous Tyrannosaurus": {
+  "a": "Jack Kirby",
+  "f": "https://cards.scryfall.io/normal/front/d/2/d20ce47d-f08f-475d-a8c3-8a4ebeb0b4f2.jpg?1783903305"
  },
  "Reality Shift": {
   "a": "Berto Martinez",
@@ -1121,9 +1578,25 @@
   "a": "Jaime Jones",
   "f": "https://cards.scryfall.io/normal/front/1/c/1c3509c6-2ae7-45be-8ac9-4d14d69db32f.jpg?1783908117"
  },
+ "Regal Behemoth": {
+  "a": "Jakub Kasper",
+  "f": "https://cards.scryfall.io/normal/front/e/3/e3a8bdfa-a39c-4ca7-b591-1c6aca4cc5ac.jpg?1783913856"
+ },
+ "Regisaur Alpha": {
+  "a": "Jonathan Kuo",
+  "f": "https://cards.scryfall.io/normal/front/2/a/2a3c6780-8ac2-489c-a347-19dbe977df43.jpg?1783913845"
+ },
+ "Rejuvenating Springs": {
+  "a": "Sveta Pikul",
+  "f": "https://cards.scryfall.io/normal/front/c/4/c4565a7b-a0ed-4a7f-ad48-7745c56d141b.jpg?1783903196"
+ },
  "Relic of Legends": {
   "a": "Milivoj Ćeran",
   "f": "https://cards.scryfall.io/normal/front/8/9/89691cda-e38b-4f53-bee6-4c234186e6ad.jpg?1783903214"
+ },
+ "Reliquary Tower": {
+  "a": "William Phifer",
+  "f": "https://cards.scryfall.io/normal/front/1/3/13caa07e-3b72-4ee2-92c6-f119d02341f9.jpg?1793112056"
  },
  "Renegade Tactics": {
   "a": "Yeong-Hao Han",
@@ -1137,9 +1610,21 @@
   "a": "jD",
   "f": "https://cards.scryfall.io/normal/front/5/9/5996feb4-02ac-45e8-a7f2-966cf74391dc.jpg?1783940482"
  },
+ "Rewind": {
+  "a": "Dermot Power",
+  "f": "https://cards.scryfall.io/normal/front/b/8/b832abcc-9ffd-47bf-827a-01b303c610ee.jpg?1783930724"
+ },
  "Rhystic Study": {
   "a": "Tatiana Kirgetova",
   "f": "https://cards.scryfall.io/normal/front/9/f/9f37c5b6-a59c-45cd-9a99-e9357fe9ea1b.jpg?1783919146"
+ },
+ "Rhythm of the Wild": {
+  "a": "Maxime Minard",
+  "f": "https://cards.scryfall.io/normal/front/c/2/c2a6453e-a373-44ec-807a-15c0c8b1af57.jpg?1783913277"
+ },
+ "Risky Shortcut": {
+  "a": "Ignatius Budi",
+  "f": "https://cards.scryfall.io/normal/front/c/8/c80aa587-4445-43d7-abc0-654d94ff4cda.jpg?1783907890"
  },
  "Rite of Flame": {
   "a": "Dany Orizio",
@@ -1154,6 +1639,18 @@
   "a": "Cristi Balanescu",
   "f": "https://cards.scryfall.io/normal/front/3/2/32fd8b7c-baf3-4d3d-be6f-044a917b11a0.jpg?1783913723"
  },
+ "Rockfall Vale": {
+  "a": "Cristi Balanescu",
+  "f": "https://cards.scryfall.io/normal/front/e/3/e3c8a8b6-23ba-45ad-80d1-8e2dc79897f7.jpg?1788878243"
+ },
+ "Rogue's Passage": {
+  "a": "John Thacker",
+  "f": "https://cards.scryfall.io/normal/front/c/8/c84f49bb-3780-4f92-8db2-b27605ceefed.jpg?1793021355"
+ },
+ "Rootbound Crag": {
+  "a": "Eugene Maslovski",
+  "f": "https://cards.scryfall.io/normal/front/4/2/42d174e5-b8c2-45eb-8e08-1b94fc27cbee.jpg?1783903194"
+ },
  "Ruby Medallion": {
   "a": "Daniel Ljunggren",
   "f": "https://cards.scryfall.io/normal/front/6/3/630febf5-58ff-4dab-a5a8-575ebc5435a6.jpg?1783911209"
@@ -1161,6 +1658,10 @@
  "Runaway Steam-Kin": {
   "a": "Jason Felix",
   "f": "https://cards.scryfall.io/normal/front/d/8/d8c9c111-fbc7-44e1-94bd-1ca164370623.jpg?1783934158"
+ },
+ "Sacred Foundry": {
+  "a": "Jessica Rossier",
+  "f": "https://cards.scryfall.io/normal/front/a/7/a7758cc6-4e18-48a5-8720-5f42b5cd9d31.jpg?1784036842"
  },
  "Sakashima of a Thousand Faces": {
   "a": "Jason A. Engle",
@@ -1178,6 +1679,18 @@
   "a": "Daniel Ljunggren",
   "f": "https://cards.scryfall.io/normal/front/a/7/a77850b2-6478-449e-bdb9-5b92650e3504.jpg?1783911209"
  },
+ "Sarkhan, Soul Aflame": {
+  "a": "Eric Wilkerson",
+  "f": "https://cards.scryfall.io/normal/front/4/9/49d64e6b-563f-486c-ba04-4a254a9a971d.jpg?1783907023"
+ },
+ "Savage Order": {
+  "a": "Jesper Ejsing",
+  "f": "https://cards.scryfall.io/normal/front/f/5/f571ef55-50dd-4624-aa42-fea5a0303033.jpg?1783913638"
+ },
+ "Savage Ventmaw": {
+  "a": "Slawomir Maniak",
+  "f": "https://cards.scryfall.io/normal/front/5/0/50027d69-8bb0-444c-8e9b-4c9afd91cbda.jpg?1783908909"
+ },
  "Savannah": {
   "a": "Charles Urbach",
   "f": "https://cards.scryfall.io/normal/front/b/0/b0d161fc-4a2a-4f1d-82b4-a746552552df.jpg?1783939219"
@@ -1190,13 +1703,33 @@
   "a": "Philip Straub",
   "f": "https://cards.scryfall.io/normal/front/7/1/71e491c5-8c07-449b-b2f1-ffa052e6d311.jpg?1783926793"
  },
+ "Scaled Nurturer": {
+  "a": "David Gaillet",
+  "f": "https://cards.scryfall.io/normal/front/8/4/84ae5a76-b8b9-431d-8060-a6a96f5d1e0b.jpg?1783922704"
+ },
+ "Scion of Calamity": {
+  "a": "Crystal Sully",
+  "f": "https://cards.scryfall.io/normal/front/7/5/75db3c02-7a03-4de5-a70e-220777227dd3.jpg?1783913907"
+ },
  "Scorched Geyser": {
   "a": "David Frasheski",
   "f": "https://cards.scryfall.io/normal/front/8/9/89427d42-2288-4c27-a995-6ca333e2030c.jpg?1793112056"
  },
+ "Scourge of Valkas": {
+  "a": "Lucas Graciano",
+  "f": "https://cards.scryfall.io/normal/front/e/6/e6bd7225-b39f-4b3b-8c36-dbc2c09f6e50.jpg?1783926202"
+ },
  "Scrubland": {
   "a": "Eytan Zana",
   "f": "https://cards.scryfall.io/normal/front/9/d/9d471e36-a3ab-4a96-ba4b-8eca921ea37a.jpg?1783939218"
+ },
+ "Sea of Clouds": {
+  "a": "Bruce Brenneise",
+  "f": "https://cards.scryfall.io/normal/front/f/7/f74c8ecf-cc03-40b5-9fad-15a2952727f7.jpg?1793281488"
+ },
+ "Secluded Courtyard": {
+  "a": "Jonas De Ro",
+  "f": "https://cards.scryfall.io/normal/front/c/0/c0d17d04-cf0b-4918-bfec-b34b0d98a602.jpg?1783903197"
  },
  "See Double": {
   "a": "Marc Simonetti",
@@ -1222,6 +1755,10 @@
   "a": "Adam Paquette",
   "f": "https://cards.scryfall.io/normal/front/b/c/bc7239ea-f8aa-4a6f-87bd-c35359635673.jpg?1783929355",
   "b": "https://cards.scryfall.io/normal/back/b/c/bc7239ea-f8aa-4a6f-87bd-c35359635673.jpg?1783929355"
+ },
+ "Sheoldred, the Apocalypse": {
+  "a": "Chris Rahn",
+  "f": "https://cards.scryfall.io/normal/front/d/6/d67be074-cdd4-41d9-ac89-0a0456c4e4b2.jpg?1783921327"
  },
  "Shifting Woodland": {
   "a": "Josu Hernaiz",
@@ -1300,6 +1837,10 @@
   "a": "Johann Bodin",
   "f": "https://cards.scryfall.io/normal/front/7/1/718bf224-5e1b-439c-a998-ceec5c0a8903.jpg?1783937188"
  },
+ "Spectator Seating": {
+  "a": "Pablo Mendoza",
+  "f": "https://cards.scryfall.io/normal/front/4/c/4c62dcfc-4bc8-4551-b3c7-9eec26be3362.jpg?1783903192"
+ },
  "Spell Pierce": {
   "a": "Maxime Minard",
   "f": "https://cards.scryfall.io/normal/front/8/d/8dd4374f-0301-4b2e-bc99-2cd19568cb3b.jpg?1783907902"
@@ -1312,6 +1853,10 @@
   "a": "Tomasz Jedruszek",
   "f": "https://cards.scryfall.io/normal/front/a/6/a69541db-3f4e-412f-aa8e-dec1e74f74dc.jpg?1783929354",
   "b": "https://cards.scryfall.io/normal/back/a/6/a69541db-3f4e-412f-aa8e-dec1e74f74dc.jpg?1783929354"
+ },
+ "Spire Garden": {
+  "a": "Salvatorre Zee Yazzie",
+  "f": "https://cards.scryfall.io/normal/front/4/8/48444c3e-2068-4961-a9cd-9398052e5bd6.jpg?1783904149"
  },
  "Spire of Industry": {
   "a": "Florent Lebrun",
@@ -1344,6 +1889,10 @@
  "Sting, the Glinting Dagger": {
   "a": "Nino Is",
   "f": "https://cards.scryfall.io/normal/front/a/f/afbec7e7-f5b9-407e-bf96-2e088710e791.jpg?1783916234"
+ },
+ "Stomping Ground": {
+  "a": "Arthur Haas",
+  "f": "https://cards.scryfall.io/normal/front/1/e/1ee8255a-44f6-4faa-9843-15432bf751ea.jpg?1784065855"
  },
  "Storm-Kiln Artist": {
   "a": "Manuel Castañón",
@@ -1394,9 +1943,25 @@
   "f": "https://cards.scryfall.io/normal/front/5/0/50686ac7-346c-43d1-bdaa-28d46a12ad93.jpg?1783911228",
   "b": "https://cards.scryfall.io/normal/back/5/0/50686ac7-346c-43d1-bdaa-28d46a12ad93.jpg?1783911228"
  },
+ "Sunfrill Imitator": {
+  "a": "Brian Valeza",
+  "f": "https://cards.scryfall.io/normal/front/f/1/f1ac22a3-6edb-4f3e-b473-8166529eb769.jpg?1783913907"
+ },
+ "Sunken Hollow": {
+  "a": "Nadia Hurianova",
+  "f": "https://cards.scryfall.io/normal/front/a/f/af0eb74d-c203-42ea-a24f-c70429b3e4c3.jpg?1793021388"
+ },
+ "Sunken Ruins": {
+  "a": "Warren Mahy",
+  "f": "https://cards.scryfall.io/normal/front/b/8/b8652a52-d9f6-42ad-9746-6827845b540e.jpg?1789599920"
+ },
  "Sunscorched Desert": {
   "a": "Min Yum",
   "f": "https://cards.scryfall.io/normal/front/4/0/405434c7-9206-45b7-af0f-d59aae294d39.jpg?1783936445"
+ },
+ "Swamp": {
+  "a": "Maojin Lee",
+  "f": "https://cards.scryfall.io/normal/front/b/2/b233b117-9369-45c1-80c5-cc857386b6be.jpg?1791578437"
  },
  "Swan Song": {
   "a": "Lorenzo Mastroianni",
@@ -1406,6 +1971,14 @@
   "a": "Arthur Yuan",
   "f": "https://cards.scryfall.io/normal/front/3/b/3b69b12e-ef29-455c-8939-eacf44c6c3f6.jpg?1793021194"
  },
+ "Swords to Plowshares": {
+  "a": "Pablo Mendoza",
+  "f": "https://cards.scryfall.io/normal/front/4/6/4645eebf-c9fc-4ee7-b646-61dc1205b4b0.jpg?1793111861"
+ },
+ "Sylvan Library": {
+  "a": "Yeong-Hao Han",
+  "f": "https://cards.scryfall.io/normal/front/6/a/6ada256f-2e55-4c1f-b4d3-d7b10b498956.jpg?1783918436"
+ },
  "Taiga": {
   "a": "Sam Burley",
   "f": "https://cards.scryfall.io/normal/front/0/c/0c2c39fc-b564-4ab5-833c-ff029760b7a7.jpg?1783939218"
@@ -1413,6 +1986,10 @@
  "Tainted Pact": {
   "a": "Adam Rex",
   "f": "https://cards.scryfall.io/normal/front/c/5/c513f51b-a0db-4c08-8acc-1e91060b93b7.jpg?1783945239"
+ },
+ "Talion, the Kindly Lord": {
+  "a": "Justyna Dura",
+  "f": "https://cards.scryfall.io/normal/front/6/2/62a6b452-c796-45c6-b4d1-0ae3d675e38e.jpg?1783915070"
  },
  "Talisman of Creativity": {
   "a": "Lindsey Look",
@@ -1426,9 +2003,17 @@
   "a": "Piotr Foksowicz",
   "f": "https://cards.scryfall.io/normal/front/4/c/4cfcaacc-216d-4872-8a7a-27eace8039ed.jpg?1793021208"
  },
+ "Talisman of Hierarchy": {
+  "a": "David Szabo",
+  "f": "https://cards.scryfall.io/normal/front/6/6/66490fc8-3378-4283-a107-f631787133ea.jpg?1793021207"
+ },
  "Talisman of Indulgence": {
   "a": "Mike Dringenberg",
   "f": "https://cards.scryfall.io/normal/front/3/6/36bd614f-ab3b-4ad1-ab5c-a7ca0a641f32.jpg?1789599847"
+ },
+ "Talisman of Progress": {
+  "a": "Racrufi",
+  "f": "https://cards.scryfall.io/normal/front/5/f/5fd601c4-44a9-45d0-a2a4-03a2eca700c7.jpg?1793021219"
  },
  "Talon Gates of Madara": {
   "a": "Jonathan Bartlett",
@@ -1446,9 +2031,33 @@
   "a": "Cynthia Sheppard",
   "f": "https://cards.scryfall.io/normal/front/5/5/55082c8a-d792-4cd8-94b1-d80c65804463.jpg?1783926839"
  },
+ "Teferi's Protection": {
+  "a": "Chase Stone",
+  "f": "https://cards.scryfall.io/normal/front/4/8/483fa1cb-1e35-44f2-a143-98c0f107f5ca.jpg?1783921926"
+ },
+ "Teferi, Time Raveler": {
+  "a": "Chris Rallis",
+  "f": "https://cards.scryfall.io/normal/front/6/6/662fe50f-d75c-422c-8c6c-1f9b5c4ba21f.jpg?1783913271"
+ },
+ "Temple Altisaur": {
+  "a": "Daarken",
+  "f": "https://cards.scryfall.io/normal/front/8/3/83c1ba83-c394-4ff1-b2ba-56907403162a.jpg?1783913893"
+ },
+ "Temple Garden": {
+  "a": "Shahab Alizadeh",
+  "f": "https://cards.scryfall.io/normal/front/b/9/b9b0589d-f327-46a7-8bac-06b7654c547a.jpg?1784036854"
+ },
  "Tempt with Mayhem": {
   "a": "Deruchenko Alexander",
   "f": "https://cards.scryfall.io/normal/front/7/a/7af47a1b-8dc8-47d4-ab89-f6f07160a71a.jpg?1783911420"
+ },
+ "Temur Ascendancy": {
+  "a": "Jaime Jones",
+  "f": "https://cards.scryfall.io/normal/front/5/c/5cedb54a-a6f6-48aa-acdf-01c988c1c37d.jpg?1783907019"
+ },
+ "Terror of the Peaks": {
+  "a": "Joshua Raphael",
+  "f": "https://cards.scryfall.io/normal/front/9/0/904ff94a-4db4-44a6-8593-89c32905b3fc.jpg?1783911813"
  },
  "Tezzeret the Seeker": {
   "a": "Anthony Francisco",
@@ -1470,14 +2079,26 @@
   "a": "Anthony Devine",
   "f": "https://cards.scryfall.io/normal/front/5/3/5363c881-443d-43df-afd8-f81e1a1741a2.jpg?1783906549"
  },
+ "The Great Henge": {
+  "a": "Adam Paquette",
+  "f": "https://cards.scryfall.io/normal/front/6/3/6340e0f3-7f9c-4d71-8daf-e1be5505eb5b.jpg?1783915629"
+ },
  "The Legend of Kyoshi // Avatar Kyoshi": {
   "a": "Thanh Tuấn",
   "f": "https://cards.scryfall.io/normal/front/4/8/4887ce64-7c98-4bd7-95db-0c43ab71cc6e.jpg?1783904946",
   "b": "https://cards.scryfall.io/normal/back/4/8/4887ce64-7c98-4bd7-95db-0c43ab71cc6e.jpg?1783904946"
  },
+ "The One Ring": {
+  "a": "Veli Nyström",
+  "f": "https://cards.scryfall.io/normal/front/d/5/d5806e68-1054-458e-866d-1f2470f682b2.jpg?1790212038"
+ },
  "The Queen of Dale": {
   "a": "Magali Villeneuve",
   "f": "https://cards.scryfall.io/normal/front/c/9/c977fb5f-4436-41d0-af68-93b6d05897e5.jpg?1784376948"
+ },
+ "The Skullspore Nexus": {
+  "a": "Daarken",
+  "f": "https://cards.scryfall.io/normal/front/b/5/b56a7631-5f94-468d-aab7-7e9e129c5f49.jpg?1783913740"
  },
  "Theoretical Duplication": {
   "a": "Anna Christenson",
@@ -1490,6 +2111,14 @@
  "Thousand-Year Elixir": {
   "a": "Richard Sardinha",
   "f": "https://cards.scryfall.io/normal/front/9/5/95c2d832-5244-4236-81d5-2920aa2e281e.jpg?1783927502"
+ },
+ "Thrakkus the Butcher": {
+  "a": "Néstor Ossandón Leal",
+  "f": "https://cards.scryfall.io/normal/front/2/2/2255d1e4-f387-4187-8c10-7d0009f6ec79.jpg?1783922685"
+ },
+ "Three Visits": {
+  "a": "Eugene Maslovski",
+  "f": "https://cards.scryfall.io/normal/front/9/9/99bf792f-963e-4509-8d3c-7db129c6a77f.jpg?1783903227"
  },
  "Thrill of Possibility": {
   "a": "Julie Dillon",
@@ -1514,6 +2143,10 @@
  "Titan's Strength": {
   "a": "Karl Kopinski",
   "f": "https://cards.scryfall.io/normal/front/3/0/30f1bfbe-7cfd-4b11-be95-0df327a83c12.jpg?1783921878"
+ },
+ "Topiary Stomper": {
+  "a": "Robin Olausson",
+  "f": "https://cards.scryfall.io/normal/front/4/2/420a077c-1660-4921-9c0c-724ca8e33916.jpg?1783908615"
  },
  "Tormod's Crypt": {
   "a": "Lars Grant-West",
@@ -1547,6 +2180,10 @@
   "a": "Franz Vohwinkel",
   "f": "https://cards.scryfall.io/normal/front/4/7/47033ba4-8f26-4a6b-97bd-5b366327325e.jpg?1783939216"
  },
+ "Trumpeting Carnosaur": {
+  "a": "Lars Grant-West",
+  "f": "https://cards.scryfall.io/normal/front/e/d/edc035ca-f0a3-4814-9405-d6dc6f048315.jpg?1783913753"
+ },
  "Tundra": {
   "a": "Lars Grant-West",
   "f": "https://cards.scryfall.io/normal/front/e/f/efd35cb4-862d-4699-a197-b744989b3ceb.jpg?1783939215"
@@ -1563,9 +2200,17 @@
   "a": "Chase Stone",
   "f": "https://cards.scryfall.io/normal/front/8/5/85c863ef-b266-410d-87b3-ced791f99966.jpg?1783903769"
  },
+ "Twinflame Tyrant": {
+  "a": "Xabi Gaztelua",
+  "f": "https://cards.scryfall.io/normal/front/1/e/1eb34f51-0bd2-43c3-af95-2ce8dabcc7bb.jpg?1783909099"
+ },
  "Twinning Staff": {
   "a": "Mike Bierek",
   "f": "https://cards.scryfall.io/normal/front/5/c/5cdcc324-1427-453c-9940-c21f5d04c997.jpg?1783923208"
+ },
+ "Unclaimed Territory": {
+  "a": "Pavel Kolomeyets",
+  "f": "https://cards.scryfall.io/normal/front/d/3/d3782952-3839-4a94-95bc-716611d3ece6.jpg?1783903190"
  },
  "Underground River": {
   "a": "Piotr Dura",
@@ -1591,6 +2236,14 @@
   "a": "Victor Adame Minguez",
   "f": "https://cards.scryfall.io/normal/front/2/d/2dc0bafd-debc-4b62-9fe0-56b4aad02484.jpg?1783930714"
  },
+ "Unwind": {
+  "a": "Anna Steinbauer",
+  "f": "https://cards.scryfall.io/normal/front/9/7/97da6607-9131-4f8b-8af3-63439a59b78b.jpg?1783935018"
+ },
+ "Ureni of the Unwritten": {
+  "a": "Valera Lutfullina",
+  "f": "https://cards.scryfall.io/normal/front/f/5/f54ecbf1-83df-4486-bd6a-7d1f173b6863.jpg?1783907187"
+ },
  "Urza's Bauble": {
   "a": "Christopher Rush",
   "f": "https://cards.scryfall.io/normal/front/2/9/29175e6b-a2ab-4373-8093-cb372aa8c7d0.jpg?1789040656"
@@ -1599,6 +2252,10 @@
   "a": "Mark Poole",
   "f": "https://cards.scryfall.io/normal/front/9/2/926916ed-2f22-4ba9-9427-194886ad6c1e.jpg?1783911233"
  },
+ "Urza's Incubator": {
+  "a": "Grzegorz Rutkowski",
+  "f": "https://cards.scryfall.io/normal/front/c/4/c4589226-6072-409b-b598-ebd87f675a6a.jpg?1783911208"
+ },
  "Urza's Saga": {
   "a": "Titus Lunter",
   "f": "https://cards.scryfall.io/normal/front/c/1/c1e0f201-42cb-46a1-901a-65bb4fc18f6c.jpg?1783926791"
@@ -1606,6 +2263,10 @@
  "Utopia Sprawl": {
   "a": "Ron Spears",
   "f": "https://cards.scryfall.io/normal/front/5/e/5ea568df-04a1-4012-98ec-ba75e189e0ca.jpg?1783913297"
+ },
+ "Utvara Hellkite": {
+  "a": "Mark Zug",
+  "f": "https://cards.scryfall.io/normal/front/d/f/df459109-d6ab-4b1d-9570-c7677ff4a014.jpg?1783913307"
  },
  "Valakut Awakening // Valakut Stoneforge": {
   "a": "Campbell White",
@@ -1616,6 +2277,14 @@
   "a": "Raymond Swanland",
   "f": "https://cards.scryfall.io/normal/front/3/4/34a0203f-9cce-43a4-9cb7-8ce6647895cd.jpg?1783918468"
  },
+ "Vault of Champions": {
+  "a": "Pavel Kolomeyets",
+  "f": "https://cards.scryfall.io/normal/front/0/3/0365631c-8b38-4cc6-a237-a049daad67a8.jpg?1793197625"
+ },
+ "Vaultborn Tyrant": {
+  "a": "Loïc Canavaggia",
+  "f": "https://cards.scryfall.io/normal/front/6/2/62b3f560-262b-4bc3-9aef-535fd7082c28.jpg?1784634289"
+ },
  "Verdant Catacombs": {
   "a": "Vance Kovacs",
   "f": "https://cards.scryfall.io/normal/front/9/4/94c229ea-90da-4aa0-bfda-b162fb3b5b8b.jpg?1783926791"
@@ -1624,9 +2293,17 @@
   "a": "Mathias Kollros",
   "f": "https://cards.scryfall.io/normal/front/1/c/1cb06c70-7ff2-4c88-9931-1bfe8a3226d9.jpg?1783903742"
  },
+ "Vindicate": {
+  "a": "Tony Foti",
+  "f": "https://cards.scryfall.io/normal/front/a/e/ae2e7646-5a11-4aef-bd5c-6dc011c3d0b2.jpg?1793197553"
+ },
  "Viridescent Wisps": {
   "a": "Jim Nelson",
   "f": "https://cards.scryfall.io/normal/front/6/c/6c33871f-0e6a-4616-b484-e79b1945255f.jpg?1783942739"
+ },
+ "Vito, Thorn of the Dusk Rose": {
+  "a": "Susumu Kuroi",
+  "f": "https://cards.scryfall.io/normal/front/5/d/5deb74ff-15df-4894-b074-9a98731bd2c0.jpg?1783908850"
  },
  "Vivi Ornitier": {
   "a": "Toni Infante",
@@ -1636,9 +2313,17 @@
   "a": "Josu Hernaiz",
   "f": "https://cards.scryfall.io/normal/front/a/9/a9aef509-50f0-4848-87d5-3c169453186f.jpg?1783915687"
  },
+ "Void Rend": {
+  "a": "Rovina Cai",
+  "f": "https://cards.scryfall.io/normal/front/2/d/2daab74d-d66b-4164-aa19-24e8d5536f7d.jpg?1783923066"
+ },
  "Volcanic Island": {
   "a": "Noah Bradley",
   "f": "https://cards.scryfall.io/normal/front/2/f/2f607e7e-30c0-45e9-8f61-bf6e9fe63f2b.jpg?1783939216"
+ },
+ "Wakening Sun's Avatar": {
+  "a": "Tyler Jacobson",
+  "f": "https://cards.scryfall.io/normal/front/8/2/820b6327-2cbf-4054-bc33-4baf9c26dd70.jpg?1783913893"
  },
  "Walking Ballista": {
   "a": "Daniel Ljunggren",
@@ -1651,6 +2336,15 @@
  "Watery Grave": {
   "a": "Raymond Bonilla",
   "f": "https://cards.scryfall.io/normal/front/5/5/5525d6a6-e532-4047-9da4-bfae7927fecc.jpg?1784036860"
+ },
+ "Wayward Swordtooth": {
+  "a": "Chris Rahn",
+  "f": "https://cards.scryfall.io/normal/front/9/5/95a5d742-187a-4eba-82e4-7a4cc5c4e6f3.jpg?1783913852"
+ },
+ "Welcome to . . . // Jurassic Park": {
+  "a": "Villarrte",
+  "f": "https://cards.scryfall.io/normal/front/6/d/6d84e2d4-38bf-4d46-99a6-37c2dda66b16.jpg?1783913644",
+  "b": "https://cards.scryfall.io/normal/back/6/d/6d84e2d4-38bf-4d46-99a6-37c2dda66b16.jpg?1783913644"
  },
  "Wheel of Fortune": {
   "a": "John Matson",
@@ -1684,6 +2378,22 @@
   "a": "Jasper Sandner",
   "f": "https://cards.scryfall.io/normal/front/a/7/a706d4bb-0b44-4e43-b340-7de799c086b8.jpg?1783938315"
  },
+ "Worldly Tutor": {
+  "a": "Volkan Baǵa",
+  "f": "https://cards.scryfall.io/normal/front/f/3/f39aa2e9-e294-4ce6-bf5e-e1f579101a7a.jpg?1783918434"
+ },
+ "Wrathful Raptors": {
+  "a": "April Prime",
+  "f": "https://cards.scryfall.io/normal/front/4/9/49243e92-93e3-4090-b4f7-86fa4ca2fef5.jpg?1783913908"
+ },
+ "Wrathful Red Dragon": {
+  "a": "Dan Murayama Scott",
+  "f": "https://cards.scryfall.io/normal/front/a/c/acd207de-eec3-4d82-b8b9-b1e60a7bad12.jpg?1783922724"
+ },
+ "Y'shtola, Night's Blessed": {
+  "a": "Magali Villeneuve",
+  "f": "https://cards.scryfall.io/normal/front/c/7/c7f2c2d5-e052-49e8-b5de-712858c2ea78.jpg?1783906373"
+ },
  "Yavimaya, Cradle of Growth": {
   "a": "Sarah Finnigan",
   "f": "https://cards.scryfall.io/normal/front/4/e/4e4b6e22-93b2-4896-bba5-0ceaa5d8ea3c.jpg?1783926791"
@@ -1695,6 +2405,10 @@
  "Young Pyromancer": {
   "a": "Alessandra Pisano",
   "f": "https://cards.scryfall.io/normal/front/c/0/c0d74ecd-a595-4012-81b4-083264b40c94.jpg?1783907139"
+ },
+ "Zacama, Primal Calamity": {
+  "a": "Jaime Jones",
+  "f": "https://cards.scryfall.io/normal/front/0/5/05c5a9a8-badd-43ab-8408-a13e75407681.jpg?1783913841"
  },
  "Zada, Hedron Grinder": {
   "a": "Chris Rallis",

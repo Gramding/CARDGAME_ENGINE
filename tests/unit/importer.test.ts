@@ -12,7 +12,7 @@ const fixture = (f: string) => readFileSync(resolve(__dirname, "../fixtures", f)
 const kefkaText = fixture("kefka.txt");
 const kefkaData: CardData[] = JSON.parse(fixture("kefka.scryfall.json")).data;
 const byName = (n: string) => kefkaData.find(c => c.name === n)!;
-const PLAINS: CardData = { name: "Plains", layout: "normal", type_line: "Basic Land — Plains", oracle_text: "({T}: Add {W}.)", color_identity: ["W"], produced_mana: ["W"] };
+const PLAINS: CardData = { name: "Snow-Covered Plains", layout: "normal", type_line: "Basic Snow Land — Plains", oracle_text: "({T}: Add {W}.)", color_identity: ["W"], produced_mana: ["W"] };
 const ELVES: CardData = { name: "Wirewood Elf", layout: "normal", mana_cost: "{1}{G}", cmc: 2, type_line: "Creature — Elf Druid", oracle_text: "{T}: Add {G}.", power: "1", toughness: "2", color_identity: ["G"], produced_mana: ["G"] };
 
 /** A fetch stand-in that answers /cards/collection from the fixture. */
@@ -85,7 +85,7 @@ describe("coverage", () => {
   });
 
   it("sorts cards the engine doesn't know into data only and needs scripting", () => {
-    const cov = coverage(["Plains", "Wirewood Elf", "Sol Ring"], new Map([["Plains", PLAINS], ["Wirewood Elf", ELVES], ["Sol Ring", byName("Sol Ring")]]));
+    const cov = coverage(["Snow-Covered Plains", "Wirewood Elf", "Sol Ring"], new Map([["Snow-Covered Plains", PLAINS], ["Wirewood Elf", ELVES], ["Sol Ring", byName("Sol Ring")]]));
     expect(cov.cards.map(c => c.status)).toEqual(["data", "script", "modeled"]);
     expect(cov.colors).toEqual(["W", "G"]);
   });
@@ -93,8 +93,8 @@ describe("coverage", () => {
 
 describe("buildPrompt", () => {
   it("lists the missing cards with oracle text and the done criteria", async () => {
-    const d = parseDecklist(`1 Kefka, Court Mage\n\n1 Wirewood Elf\n1 Plains\n1 Sol Ring`);
-    const cards = new Map([["Kefka, Court Mage", byName("Kefka, Court Mage // Kefka, Ruler of Ruin")], ["Wirewood Elf", ELVES], ["Plains", PLAINS], ["Sol Ring", byName("Sol Ring")]]);
+    const d = parseDecklist(`1 Kefka, Court Mage\n\n1 Wirewood Elf\n1 Snow-Covered Plains\n1 Sol Ring`);
+    const cards = new Map([["Kefka, Court Mage", byName("Kefka, Court Mage // Kefka, Ruler of Ruin")], ["Wirewood Elf", ELVES], ["Snow-Covered Plains", PLAINS], ["Sol Ring", byName("Sol Ring")]]);
     const cov = coverage(deckNames(d), cards);
     const p = buildPrompt(d, cov);
     expect(p).toContain("Commander: Kefka, Court Mage");
@@ -146,15 +146,15 @@ describe("commander guess", () => {
 
 describe("playDeck", () => {
   it("hands the playtester the full list, with plain data for unmodeled cards", () => {
-    const d = parseDecklist(`1 Kefka, Court Mage\n\n1 Wirewood Elf\n2 Plains\n1 Sol Ring`);
-    const cards = new Map([["Kefka, Court Mage", byName("Kefka, Court Mage // Kefka, Ruler of Ruin")], ["Wirewood Elf", ELVES], ["Plains", PLAINS], ["Sol Ring", byName("Sol Ring")]]);
+    const d = parseDecklist(`1 Kefka, Court Mage\n\n1 Wirewood Elf\n2 Snow-Covered Plains\n1 Sol Ring`);
+    const cards = new Map([["Kefka, Court Mage", byName("Kefka, Court Mage // Kefka, Ruler of Ruin")], ["Wirewood Elf", ELVES], ["Snow-Covered Plains", PLAINS], ["Sol Ring", byName("Sol Ring")]]);
     const pd = playDeck(d, coverage(deckNames(d), cards), cards, "Test deck");
     expect(pd.id).toBe("imp-test-deck");
     expect(pd.commanders).toEqual(["Kefka, Court Mage // Kefka, Ruler of Ruin"]);
-    expect(pd.cards).toEqual(["Wirewood Elf", "Plains", "Plains", "Sol Ring"]);
-    expect(Object.keys(pd.extra).sort()).toEqual(["Plains", "Wirewood Elf"]);
+    expect(pd.cards).toEqual(["Wirewood Elf", "Snow-Covered Plains", "Snow-Covered Plains", "Sol Ring"]);
+    expect(Object.keys(pd.extra).sort()).toEqual(["Snow-Covered Plains", "Wirewood Elf"]);
     expect(pd.extra["Wirewood Elf"]).toMatchObject({ k: "creature", c: "1G", mv: 2, pt: [1, 2], ty: ["Elf", "Druid"], manual: 1 });
-    expect(pd.extra["Plains"]).toMatchObject({ k: "land", mana: "W", amt: 1 });
+    expect(pd.extra["Snow-Covered Plains"]).toMatchObject({ k: "land", mana: "W", amt: 1 });
   });
 
   it("writes costs the way the playtester reads them", () => {

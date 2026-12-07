@@ -179,7 +179,8 @@ function leaveBf(p, to, why) {
   if (!S.bf.includes(p)) return;
   if (to === "die" && p.exileTurn === S.turn) to = "exile";   // Spikefield Hazard's damage
   S.bf = S.bf.filter(x => x !== p);
-  if (to === "die" && !p.token && p.name === VITALITY && isCreatureP(p)) {   // it comes back as a plain enchantment
+  if (to === "die" && isCreatureP(p) && !p.token) for (const q of S.bf.filter(q => ident(q) === "The Skullspore Nexus" && !q.frog)) makeTokens([[T_("fungus"), 1]], "The Skullspore Nexus", { setPT: [Math.max(0, power(p)), Math.max(0, power(p))] });
+  if (to === "die" && !p.token && (p.name === VITALITY || (C[p.name] || {}).enduring) && isCreatureP(p)) {   // it comes back as a plain enchantment
     S.bf.push({ uid: S.nextId++, name: p.name, tapped: false, etbTurn: S.turn, notCreature: true });
     log("dies", { c: short(p.name), why, note: "returned as an enchantment" }); bounceCleanup(p); return;
   }
@@ -203,7 +204,9 @@ function leaveBf(p, to, why) {
 }
 function damagePerm(p, n, src) {
   if (isRalPW(p)) { p.loyalty = Math.max(0, (p.loyalty || 0) - n); log("damage", { c: "Ral", from: short(src), amount: n, loyalty: p.loyalty }); if (!p.loyalty) leaveBf(p, "die", "no loyalty"); return; }
+  n = casualPrevent(p, n);   // Temple Altisaur
   p.dmg = { turn: S.turn, n: dmgOf(p) + n };
+  casualDamaged(p, n);   // enrage, Wrathful Raptors
   if (/^Spikefield Hazard/.test(src || "")) p.exileTurn = S.turn;   // it's exiled instead if it would die this turn
   const t = toughness(p), dead = dmgOf(p) >= t;
   log("damage", { c: short(p.name) + (p.copyOf && p.copyOf !== p.name ? " as " + short(p.copyOf) : ""), from: short(src), amount: n, marked: dmgOf(p), toughness: t, dies: dead || undefined });
@@ -233,6 +236,8 @@ async function chooseTarget(title, dmg, pre, not) {   // not: a target this one 
 }
 function dealDamage(t, n, src) {
   t = t || { kind: "opp", i: S.target };
+  if (t.kind === "opp" && S.bf.some(q => ident(q) === "Twinflame Tyrant" && !q.frog)) n *= 2 ** S.bf.filter(q => ident(q) === "Twinflame Tyrant" && !q.frog).length;   // double damage to opponents
+  if (t.kind === "opp" && n >= 5) for (const q of S.bf.filter(q => ident(q) === "Dragonborn Champion" && !q.frog)) draw(1, "Dragonborn Champion");
   if (t.kind === "opp") { const o = S.opp[t.i]; oppLoses(t.i, n, src); log("damage", { from: short(src), amount: n, target: `opponent ${t.i + 1}`, life: o.life }); return true; }
   if (t.kind === "perm") { const p = S.bf.find(x => x.uid === t.uid); if (!p) { log("fizzle", { c: short(src), note: `${t.label} is gone` }); return false; } damagePerm(p, n, src); return true; }
   log("damage", { from: short(src), amount: n, target: "an opponent's permanent" }); return true;
@@ -240,7 +245,7 @@ function dealDamage(t, n, src) {
 function isRalPW(p) { return !!p.flipped && p.name === "Ral, Monsoon Mage // Ral, Leyline Prodigy"; }
 function isCreatureP(p) {
   const c = C[ident(p)] || {};
-  if (p.faceDown || p.earth || p.robot || (p.tez5 === S.turn && isArtifactP(p))) return true;
+  if (p.faceDown || p.earth || p.robot || p.anim || (p.tez5 === S.turn && isArtifactP(p))) return true;
   if (p.asLand || p.notCreature) return false;
   if (backUp(p)) return !!(c.back && c.back.k === "creature");   // Kefka's and Fable's back faces are creatures, Ral's isn't
   return c.k === "creature" || (c.kt || []).includes("creature");   // Dryad Arbor
@@ -252,9 +257,10 @@ function isLandCard(n) { const c = C[n] || {}; return c.k === "land" || (c.kt ||
 function isLandP(p) {
   if (p.asLand || p.earth) return true;
   if (!p.faceDown && !backUp(p) && isLandCard(ident(p))) return true;
+  if (backUp(p) && ((C[ident(p)] || {}).back || {}).k === "land") return true;   // Jurassic Park
   return !p.token && isCreatureP(p) && ashayaOn();
 }
-function typesOf(p) { if (p.faceDown) return []; const c = C[ident(p)] || {}, ty = (backUp(p) && c.back ? c.back.ty : c.ty) || []; return ident(p) === THRONE && p.ctype ? [...ty, p.ctype] : ty; }
+function typesOf(p) { if (p.faceDown) return []; if (p.anim) return [...((C[ident(p)] || {}).ty || []), p.anim]; const c = C[ident(p)] || {}, ty = (backUp(p) && c.back ? c.back.ty : c.ty) || []; return ident(p) === THRONE && p.ctype ? [...ty, p.ctype] : ty; }
 function cardTypes(n) { const c = C[n] || {}; return c.kt || (c.k ? [c.k] : []); }
 function sakaOut() { return S.bf.some(p => p.name === SAKA); }
 function commanderOut() { return S.bf.some(p => COMMANDERS.includes(p.name)); }
@@ -264,6 +270,7 @@ function mult(p, castCaused) {
   const ty = typesOf(p);
   if (ty.includes("Wizard") || ty.includes("Shaman")) m += countBf(PRODIGY) - (ident(p) === PRODIGY ? 1 : 0);
   if (p.staff) m += 1;
+  if (isCreatureP(p) && power(p) <= 2) m += S.bf.filter(q => ident(q) === DELNEY && !q.frog).length;   // Delney
   if (isCreatureP(p)) m += S.bf.filter(q => q !== p && ident(q) === THRONE && q.ctype && !q.frog && ty.includes(q.ctype)).length;   // Roaming Throne
   return m;
 }
@@ -276,6 +283,7 @@ function krarkTriggers() { return Math.min(KRARK_CAP, krarkRaw()); }
 function sumMult(name, castCaused = true) { return S.bf.filter(p => ident(p) === name && !p.flipped).reduce((s, p) => s + mult(p, castCaused), 0); }
 function addMana(color, n = 1, why = "") { S.pool[color] += n; S.turnStats.manaMade += n; }
 function addTreasure(n) {
+  n *= tokenMult();   // Parallel Lives
   S.treasures += n; S.turnStats.treasuresMade += n;
   if (S.bf.some(q => [KODAMA, TEZ_CAP].includes(ident(q)))) for (let i = 0; i < n; i++) noteEnter({ name: "Treasure", token: true, artifact: true });   // a Treasure is a permanent entering
 }
@@ -284,6 +292,7 @@ function aliveOpps() { return S.opp.map((o, i) => i).filter(i => S.opp[i].life >
 function oppLoses(i, n, src) {
   if (n <= 0) return;
   S.opp[i].life -= n; S.turnStats.damage += n;
+  oppLost(i, n, src);
   for (const p of S.bf) if (ident(p) === KEFKA && backUp(p) && !p.frog) for (let k = 0, m = mult(p, false); k < m; k++) S.stack.push(trig("ruler", { src: p.uid, n, opp: i }));
 }
 function damageEach(n) { for (const i of aliveOpps()) oppLoses(i, n); }
@@ -293,7 +302,7 @@ function damageTarget(n) { oppLoses(S.target, n); }
 function parseCost(s) {
   const out = { g: 0, W: 0, U: 0, B: 0, R: 0, G: 0, phy: null, hyb: [], x: 0 };
   if (!s) return out;
-  const m = s.match(/\{([WUBRG])\/P\}/); if (m) { out.phy = m[1]; s = s.replace(m[0], ""); }
+  const m = s.match(/\{([WUBRG])\/P\}/); if (m) { out.phy = m[1]; out.phyN = (s.match(/\{[WUBRG]\/P\}/g) || []).length; s = s.replace(/\{[WUBRG]\/P\}/g, ""); }
   s = s.replace(/\{([WUBRG])\/([WUBRG])\}/g, (_, a, b) => { out.hyb.push(a + b); return ""; });   // hybrid: either colour
   const g = s.match(/^\d+/); if (g) { out.g = +g[0]; s = s.slice(g[0].length); }
   for (const ch of s) if (COLORS.includes(ch)) out[ch]++; else if (ch === "X") out.x++;
@@ -337,7 +346,9 @@ function sourceColors(p, ctx) {
   if (id === "Mox Opal") return artifactCount() >= 3 ? COLORS : "";
   if (id === "Gemstone Caverns") return p.luck ? COLORS : "C";
   if (id === "Spire of Industry") return "C" + (S.bf.some(isArtifactP) ? COLORS : "");
-  if (id === CAVERN) { const k = ctx && C[ctx.name]; return "C" + (k && k.k === "creature" && (k.ty || []).includes(p.ctype) ? COLORS : ""); }
+  if (id === CAVERN || c.cavern) { const k = ctx && C[ctx.name]; return "C" + (k && (c.anySpell || cardTypes(ctx.name).includes("creature")) && (k.ty || []).includes(p.ctype || c.cavern) ? COLORS : ""); }
+  if (c.needDragon && !S.bf.some(q => isCreatureP(q) && typesOf(q).includes("Dragon"))) return "";   // Mox Jasper
+  if (id === WELCOME) return backUp(p) ? "G" : "";   // Jurassic Park
   if (id === "Delighted Halfling") return "C" + (ctx && (C[ctx.name] || {}).leg ? COLORS : "");   // any colour only for legendary spells
   if (id === CRADLE) return S.bf.some(isCreatureP) ? "G" : "";
   const kc = kodamaColors(p, ctx); if (kc !== null) return kc;
@@ -356,6 +367,7 @@ function restriction(p) {
   const id = ident(p);
   if (mooned(p)) return null;
   if (id === CAVERN) return { kind: "type", type: p.ctype || "Wizard", label: `${p.ctype || "Wizard"} creature spells` };
+  if ((C[id] || {}).cavern) { const t = p.ctype || C[id].cavern; return { kind: C[id].anySpell ? "typeAny" : "type", type: t, label: `${t} ${C[id].anySpell ? "" : "creature "}spells` }; }
   if (id === "Delighted Halfling") return { kind: "legendary", label: "legendary spells" };
   if (id === "Somberwald Sage" || id === GWENNA) return { kind: "creature", label: "creature spells" };
   return null;
@@ -363,10 +375,11 @@ function restriction(p) {
 function restrictedOk(r, ctx) {
   const k = ctx && C[ctx.name]; if (!k) return false;
   if (r.kind === "creature") return k.k === "creature" || (k.kt || []).includes("creature");
+  if (r.kind === "typeAny") return (k.ty || []).includes(r.type);
   return r.kind === "type" ? k.k === "creature" && (k.ty || []).includes(r.type) : !!k.leg;
 }
 /* creatures can't use {T} abilities the turn they arrive, unless something gave them haste */
-function hasHaste(p) { return p.hasteTurn === S.turn || !!p.earth || S.bf.some(q => !q.frog && (ident(q) === "Samut, Hazoret's Champion" || (p.token && ident(q) === "Brudiclad, Telchor Engineer"))) || (!!(C[ident(p)] || {}).haste && !backUp(p)) || equipOn(p).some(q => C[ident(q)].eqHaste); }
+function hasHaste(p) { return p.hasteTurn === S.turn || !!p.earth || S.bf.some(q => !q.frog && (ident(q) === "Samut, Hazoret's Champion" || ident(q) === "Temur Ascendancy" || (p.token && ident(q) === "Brudiclad, Telchor Engineer") || (q !== p && ident(q) === "Regisaur Alpha" && typesOf(p).includes("Dinosaur")))) || (!!(C[ident(p)] || {}).haste && !backUp(p)) || equipOn(p).some(q => C[ident(q)].eqHaste); }
 function sick(p) { return isCreatureP(p) && p.etbTurn === S.turn && !hasHaste(p); }
 function isManaSource(p, ctx) {
   if (p.tapped || !sourceColors(p, ctx)) return false;
@@ -396,6 +409,7 @@ function srcAmt(p) {
   if (ident(p) === CRADLE) return S.bf.filter(isCreatureP).length;
   if (vivid(p)) return vividColors().length || 1;
   const k = kodamaAmt(p); if (k) return k;
+  if (ident(p) === WELCOME && backUp(p)) return S.bf.filter(q => isCreatureP(q) && typesOf(q).includes("Dinosaur")).length || 1;
   return (p.asLand ? 1 : (C[ident(p)] || {}).amt) || 1;
 }
 function kinnans() { return S.bf.filter(q => ident(q) === KINNAN && !q.frog).length; }
@@ -421,6 +435,8 @@ function tapFor(p, color, ctx) {
   if (!isLandP(p) && kinnans()) { addMana(make, kinnans()); out.kinnan = kinnans(); }   // Kinnan: one more of a type it made
   if (p.sprawl) addMana(p.sprawl, 1);   // Utopia Sprawl on this Forest
   if (p.wild) addMana("G", p.wild);     // Wild Growth
+  if (id === "The Great Henge") gainLife(2, "The Great Henge");
+  if (S.monarch && isLandP(p) && S.bf.some(q => ident(q) === "Regal Behemoth" && !q.frog)) { addMana("A", 1); out.monarch = 1; }
   if (isCreatureP(p) && greenPerCreature()) { out.extraG = greenPerCreature(); addMana("G", out.extraG); }   // Badgermole Cub, Leyline of Abundance
   if (c.sac) { S.bf = S.bf.filter(q => q !== p); if (!p.token) toGy(p.name); }
   return out;
@@ -516,7 +532,7 @@ function autoPay(cost, dry, ctx) {
     if (srcs.length) { use(srcs[0], color); return take(color); }
     if (crack(color)) return take(color);
     if (relic(color)) return take(color);
-    if (S.treasures > 0) { S.treasures--; tapped.push("Treasure"); addMana(color, 1); return take(color); }
+    if (S.treasures > 0) { S.treasures--; tapped.push("Treasure"); addMana(color, treasureAmt()); return take(color); }
     return false;
   };
   const takeAny = () => {
@@ -527,13 +543,14 @@ function autoPay(cost, dry, ctx) {
     if (srcs.length) { use(srcs[0], "X"); return takeAny(); }
     if (crack("X")) return takeAny();
     if (relic("X")) return takeAny();
-    if (S.treasures > 0) { S.treasures--; tapped.push("Treasure"); addMana("R", 1); return takeAny(); }
+    if (S.treasures > 0) { S.treasures--; tapped.push("Treasure"); addMana("R", treasureAmt()); return takeAny(); }
     return false;
   };
   let ok = true, lifePaid = 0;
   if (cost.phy) {
-    if (cost.phyLife) { S.life -= 2; lifePaid = 2; }
-    else cost = { ...cost, [cost.phy]: (cost[cost.phy] || 0) + 1 };
+    const k = cost.phyN || 1;
+    if (cost.phyLife) { S.life -= 2 * k; lifePaid = 2 * k; }
+    else cost = { ...cost, [cost.phy]: (cost[cost.phy] || 0) + k };
   }
   for (const col of COLORS) for (let i = 0; i < (cost[col] || 0) && ok; i++) ok = take(col);
   for (let i = 0; i < (cost.g || 0) && ok; i++) ok = takeAny();
@@ -599,7 +616,7 @@ async function keep() {
 }
 function startTurn(opponents) {
   S.turn++;
-  S.storm = 0; S.landDrop = false; S.landsPlayed = 0;
+  S.storm = 0; S.landDrop = false; S.landsPlayed = 0; S.lifeAtTurn = S.life;
   S.turnStats = newTurnStats(S.turn);
   S.ashlingRes = 0;
   S.oppSim = opponents && simOpps ? simulateOpponents() : null;   // their turns happen before your untap step
@@ -649,6 +666,7 @@ async function sagaLore() {
 }
 function endTurn() {
   kodamaCleanup();
+  casualCleanup();
   // end step: dashed creatures return, Breach is sacrificed, Twinflame / Molten / Kiki-Jiki tokens go away, red mana stays with Electro / Ashling
   for (const p of S.bf.filter(q => q.dash)) leaveBf(p, "hand", "dash");
   const breach = S.bf.filter(p => p.name === BREACH);
@@ -669,7 +687,7 @@ function endTurn() {
 /* cleanup step: discard down to the maximum hand size of seven */
 const MAX_HAND = 7;
 async function cleanupDiscard() {
-  if (onBf("Thought Vessel")) return true;   // no maximum hand size
+  if (onBf("Thought Vessel") || noMaxHand()) return true;   // no maximum hand size
   const k = S.hand.length - MAX_HAND;
   if (k <= 0) return true;
   const idx = await multiPick(`End of turn: discard ${k} down to ${MAX_HAND} cards`, S.hand, k, [], true, null, "Discard them");
@@ -691,6 +709,7 @@ async function nextTurn() {
   snapshotUndo();
   kodamaEndStep();   // Memory Jar's hands come back at the end step, before cleanup
   troiEndStep();     // Unstoppable Plan
+  casualEndStep();   // Y'shtola, Bloodchief Ascension, the monarch
   if (!(await cleanupDiscard())) { dropSnapshot(); return; }   // closing the discard sheet keeps the turn going
   endTurn();
   const extra = (S.extra || []).shift();
@@ -699,11 +718,13 @@ async function nextTurn() {
 }
 /* your turn begins: oppsDone when the opponents' turns were played one by one */
 async function passToYou(extra, oppsDone) {
-  if (!extra && !oppsDone) for (const o of S.opp) if (o.lib > 0) { o.lib--; o.hand++; }   // opponents only draw when they get a turn
+  if (!extra && !oppsDone) S.opp.forEach((o, i) => { if (o.lib > 0 && o.life > 0) { o.lib--; o.hand++; oppDrew2(i, 1, false); } });   // opponents only draw when they get a turn
   startTurn(!extra && !oppsDone);
+  casualAfterSim(S.oppSim);
   await afterOpponents();
   await kodamaUpkeep();
   await troiUpkeep();
+  await casualUpkeep();
   await miracleCheck();
   await sagaLore();
   if (extra) { log("extra turn", { from: extra.from }); if (extra.lose) S.loseAt = S.turn; toast(`Extra turn from ${extra.from}.${extra.lose ? " You lose at its end step." : ""}`, "warn"); render(); }
@@ -717,6 +738,7 @@ function draw(n, why = "draw") {
     if (!S.firstDraw || S.firstDraw.turn !== S.turn) S.firstDraw = { turn: S.turn, card: c };
   }
   if (got.length) log(why, { cards: got.map(short) });
+  if (got.length) for (const q of S.bf.filter(q => ident(q) === "Sheoldred, the Apocalypse" && !q.frog)) gainLife(2 * got.length, "Sheoldred");
   return got;
 }
 
@@ -949,6 +971,8 @@ function castTriggerItems(name, item) {
     if ((id === INK || id === ZADA) && isIS && !c.multi && item.target && item.target.kind === "perm" && item.target.uid === p.uid) add(id === ZADA ? "zada" : "ink", { name, spellId: item.id });   // a spell that targets only it
     if (id === PYRO && isIS) add("pyro");
     if (id === GWENNA && !noncreature && !item.morph && printedPower(name) >= 5) add("gwenna");
+    if (id === YSHTOLA && noncreature && (c.mv || 0) >= 3) add("yshtola");
+    if (id === "Papalymo Totolymo" && noncreature) add("papalymo");
     if (id === BIRGI && !p.flipped) add("birgi");
     else if (id === ELECTRO && isIS) add("electro");
     else if (id === VIVI && noncreature) add("vivi");
@@ -1182,7 +1206,7 @@ async function cast(name, zone, opts = {}) {
   if (zone === "escape") { fuel = await chooseFuel(name); if (!fuel) { if (!opts.noSnap) dropSnapshot(); return false; } }
   const add = await additionalCost(name, cost, opts, zone);   // bargain, X, convoke, X life, sacrifices, kicker, discards
   if (!add) { if (!opts.noSnap) dropSnapshot(); return false; }
-  const less = costReduction(name);   // Ruby Medallion, Cloud Key: after X, on the generic part
+  const less = costReduction(name) + casualReduction(name, zone);   // Ruby Medallion, Cloud Key, Geist, Urza's Incubator, Ghalta...: after X, on the generic part
   if (less) cost.g = Math.max(0, cost.g - less);
   let paid = { ok: true, tapped: [], lifePaid: 0 };
   if (!free) {
@@ -1204,6 +1228,8 @@ async function cast(name, zone, opts = {}) {
   if (opts.dash) item.dash = true;
   if (opts.morph) item.morph = true;
   if (opts.overload) item.overload = true;
+  if (opts.emet) item.emet = true;
+  if (opts.adventure) item.adventure = true;
   if (name === "See Double") {
     item.mode = (await openSheet("See Double: choose one (both if an opponent has eight or more cards in their graveyard)", null, [["Copy target spell", "spell", "primary"], ["Token copy of target creature", "token"], ["Both", "both"]])) || "spell";
     if (item.mode !== "spell") item.target = await chooseCreature(name, "creature");
@@ -1274,7 +1300,8 @@ async function resolveAll() {
   if (guard >= 400) toast("Stopped after 400 resolutions. Press again to keep going.", "warn");
 }
 async function resolveItem(it) {
-  if (it.kind === "trigger") await resolveTrigger(it);
+  if (it.adventure) await resolveAdventure(it);
+  else if (it.kind === "trigger") await resolveTrigger(it);
   else if (isSpell(it.name)) await resolveSpell(it);
   else await resolvePermanent(it);
   render();
@@ -1286,6 +1313,7 @@ async function resolveSpell(it) {
   if ((C[it.name] || {}).pact) (S.pacts = S.pacts || []).push({ turn: S.turn + 1, name: it.name, cost: C[it.name].pact });   // pay at your next upkeep or lose
   if (it.kind === "spell" && !it.qcopy && !it.oppCard) {   // a copy from Q stops existing; Ragavan's card goes to its owner
     if (it.from === "flashback" || it.from === "harmonize" || it.name === "Eldritch Evolution") S.ex.push({ n: it.name });
+    else if (it.emet || (C[it.name] || {}).exileSelf) S.ex.push({ n: it.name });   // Emet-Selch, Teferi's Protection
     else if ((C[it.name] || {}).rebound && it.from === "hand") { S.ex.push({ n: it.name, rebound: S.turn + 1 }); log("rebound", { c: short(it.name), note: "cast it again free at your next upkeep" }); }
     else if (it.name === "Green Sun's Zenith") { S.lib.push(it.name); shuffle(S.lib); log("shuffle", { c: "Green Sun's Zenith", note: "shuffled into the library" }); }
     else toGy(it.name);
@@ -1299,6 +1327,7 @@ async function resolvePermanent(it) {
   if (it.oppCard) extra.oppCard = true;
   if (it.dash) { extra.dash = true; extra.hasteTurn = S.turn; }
   if (it.morph) extra.faceDown = true;
+  if (it.kind === "spell") extra.castFrom = it.from;   // "if you cast it" (Zacama, Wakening Sun's Avatar, The One Ring)
   if ((C[it.name] || {}).xCounters) extra.counters = it.x || 0;   // Walking Ballista
   log("resolve", { c: short(it.name) + (it.kind === "copy" ? " (token copy)" : "") });
   await enterBf(it.name, extra);
@@ -1313,7 +1342,7 @@ async function enterBf(name, extra = {}) {
   const eff = etbEff(p);
   if (eff === "dualcaster") noteDualcasterLoop();
   if ((C[name] || {}).echo) p.echoDue = true;   // echo is paid at your next upkeep
-  const items = eff && S.bf.includes(p) ? Array.from({ length: mult(p, false) }, () => trig(eff, eff === "etbtok" ? { src: p.uid, name } : { src: p.uid })) : [];
+  const items = eff && S.bf.includes(p) ? Array.from({ length: mult(p, false) + panExtra(p) }, () => trig(eff, eff === "etbtok" ? { src: p.uid, name } : { src: p.uid })) : [];
   if (p.evoked && S.bf.includes(p)) items.push(trig("evoke", { src: p.uid, name }));
   if (S.bf.includes(p)) items.push(...enterItems(p));
   if ((C[name] || {}).saga && !p.flipped && S.bf.includes(p) && !mooned(p)) { p.lore = 1; items.push(trig("chapter", { src: p.uid, ch: 1, name })); }
@@ -1637,7 +1666,7 @@ async function etb(p) {   // things that happen as it enters; ETB triggers go on
     if (v === "go" && pf.get()) { const n = pf.get(); S.hand.splice(S.hand.indexOf(n), 1); toGy(n); log("Mox Diamond", { discarded: short(n) }); }
     else { S.bf = S.bf.filter(q => q !== p); toGy(id); log("Mox Diamond", { note: "no land discarded, to graveyard" }); toast("Mox Diamond went to the graveyard.", "warn"); }
   } else if (id === "Phyrexian Metamorph" || id === SAKA) await chooseCopyOf(p);
-  else if (id === CAVERN) {
+  else if (id === CAVERN && !(C[id] || {}).cavern) {
     const types = [...new Set(DECK.cards.concat(COMMANDERS).flatMap(n => (C[n] || {}).k === "creature" ? (C[n].ty || []) : []))].sort();
     const pre = types.includes("Wizard") ? "Wizard" : types[0];
     if (onlyChoice(types, "Cavern of Souls: type", types[0])) { p.ctype = types[0]; log("Cavern of Souls", { type: p.ctype }); return; }
@@ -1695,6 +1724,7 @@ async function etb(p) {   // things that happen as it enters; ETB triggers go on
   }
   await kodamaAsEnters(p);
   await troiAsEnters(p);
+  await casualAsEnters(p);
 }
 /* Sakashima copies another creature you control and keeps its own "no legend rule" ability;
    Phyrexian Metamorph copies any artifact or creature. Both pick as they enter. */
@@ -1859,6 +1889,7 @@ async function resolveEffects(name, n, opts) {
   if (Q_SPELLS.includes(name)) for (let i = 0; i < n; i++) await qSpell(name, opts || {});
   if (KODAMA_SPELLS.includes(name)) for (let i = 0; i < n; i++) await kodamaSpell(name, opts || {});
   if (TROI_SPELLS.includes(name)) for (let i = 0; i < n; i++) await troiSpell(name, opts || {});
+  if (CASUAL_SPELLS.includes(name)) for (let i = 0; i < n; i++) await casualSpell(name, opts || {});
 }
 const KEFKA_SPELLS = ["Beseech the Mirror", "Chain of Vapor", "Commandeer", "Demonic Consultation", "Essence Flux", "Final Fortune", "Fire Covenant", "Flashback",
   "Reanimate", "Redirect Lightning", "Saw in Half", "Snuff Out", "Tainted Pact", "Toxic Deluge", "Unsubstantiate", "Yawgmoth's Will"];
@@ -2289,16 +2320,26 @@ async function combat() {
     for (const p of att) if (ident(p) === KEFKA && !backUp(p) && !p.frog) for (let i = 0, m = mult(p, false); i < m; i++) items.push(trig("kefka", { src: p.uid, attack: true }));
     for (const p of att) if (ident(p) === SHAMAN_TOKEN && !p.frog) items.push(trig("shamanAtk", { src: p.uid }));   // Fable's Goblin Shaman
     for (const p of att) if (ident(p) === KINGPIN && !p.frog) for (let i = 0, m = mult(p, false); i < m; i++) items.push(trig("kingpin", { src: p.uid }));
+    items.push(...casualAttack(att));
     if (items.length) await putTriggers(items, "attack triggers");
     render(); saveLocal(); return;
   }
   if (S.combat.step === "damage") {
     const att = S.combat.attackers.map(u => S.bf.find(p => p.uid === u)).filter(p => p && isCreatureP(p));
-    const ds = p => (C[ident(p)] || {}).ds && !backUp(p) && !p.frog;   // double strike (Fury) hits twice
-    const dmg = att.reduce((a, p) => a + Math.max(0, power(p)) * (ds(p) ? 2 : 1), 0);
+    const ds = p => ((C[ident(p)] || {}).ds && !backUp(p) && !p.frog) || (S.combat.ds || []).includes(p.uid) || S.dsTurn === S.turn;   // double strike (Fury, Atarka, Akroma's Will) hits twice
+    const per = att.map(p => [p, Math.max(0, power(p)) * (ds(p) ? 2 : 1)]);
+    const myr = (S.combat.myriad || []).map(u => S.bf.find(q => q.uid === u)).filter(Boolean);
+    const dmg = per.reduce((a, [, n]) => a + n, 0);
     S.combat.step = "done";
-    if (dmg) dealDamage({ kind: "opp", i: S.combat.opp }, dmg, "combat");
-    log("combat damage", { amount: dmg, target: `opponent ${S.combat.opp + 1}` });
+    const hits = [];
+    for (const [p, n] of per) if (n) { dealDamage({ kind: "opp", i: S.combat.opp }, n, ident(p)); hits.push(...casualHit(p, n, S.combat.opp)); }
+    for (const q of myr) { const n = Math.max(0, power(q)); if (n) { dealDamage({ kind: "opp", i: q.attacking }, n, "myriad"); hits.push(...casualHit(q, n, q.attacking)); } }
+    if (myr.length) S.bf = S.bf.filter(q => !myr.includes(q));   // myriad tokens are exiled at end of combat
+    const trampled = per.filter(([p, n]) => n && hasTrample(p)).reduce((a, [, n]) => a + n, 0);
+    if (trampled) for (const q of S.bf.filter(q => ident(q) === "Quartzwood Crasher" && !q.frog)) makeTokens([[T_("dinoBeast"), 1]], "Quartzwood Crasher", { setPT: [trampled, trampled] });
+    if (S.lifelinkTurn === S.turn && dmg) gainLife(dmg, "lifelink");
+    log("combat damage", { amount: dmg, target: `opponent ${S.combat.opp + 1}`, myriad: myr.length || undefined });
+    if (hits.length) await putTriggers(hits, "combat damage");
     const rag = att.filter(p => ident(p) === RAGAVAN && !p.frog && power(p) > 0);
     if (rag.length) await putTriggers(rag.flatMap(p => Array.from({ length: mult(p, false) }, () => trig("ragavan", { src: p.uid, opp: S.combat.opp }))), "Ragavan dealt combat damage");
     render(); saveLocal();
@@ -2375,7 +2416,9 @@ async function borrow(source, name, kind) {
 function tokenCopy(p, extra = {}) {
   const t = { uid: S.nextId++, name: ident(p), copyOf: ident(p), token: true, tapped: false, etbTurn: S.turn, ...extra };
   if (backUp(p)) t.copyBack = true;
-  S.bf.push(t); noteEnter(t); return t;
+  S.bf.push(t); noteEnter(t);
+  for (let k = 1; k < tokenMult(); k++) { const t2 = { ...t, uid: S.nextId++ }; S.bf.push(t2); noteEnter(t2); }   // Parallel Lives
+  return t;
 }
 /* one resolution of a creature-targeting spell; a target that left means the spell does nothing */
 async function targetFx(name, it) {
@@ -2727,6 +2770,7 @@ async function arrangeTop(k, source) {
 async function sagaChapter(it) {
   const p = S.bf.find(q => q.uid === it.src);
   if (it.name === KYOSHI) return kyoshiChapter(it, p);
+  if (it.name === WELCOME) return welcomeChapter(it, p);
   if (it.name === URZA_SAGA) {
     if (it.ch === 1) { if (p) p.sagaMana = true; log("Urza's Saga", { chapter: "I", note: "taps for {C}" }); }
     else if (it.ch === 2) { if (p) p.sagaConstruct = true; log("Urza's Saga", { chapter: "II", note: "{2}, {T}: create a Construct" }); toast("Urza's Saga: tap it and pay {2} to make a Construct.", "win"); }
@@ -3001,7 +3045,7 @@ async function qPermAct(p, v) {
 function tokenWords(list) { return list.map(([n, k]) => `${k} ${(C[n] || {}).s || short(n)}${k === 1 ? "" : "s"}`).join(" and "); }
 function makeTokens(list, source, extra = {}) {
   const made = [];
-  for (const [n, k] of list) for (let i = 0; i < k; i++) { const t = { uid: S.nextId++, name: n, token: true, tapped: false, etbTurn: S.turn, ...extra }; S.bf.push(t); made.push(t); noteEnter(t); }
+  for (const [n, k] of list) for (let i = 0; i < k * tokenMult(); i++) { const t = { uid: S.nextId++, name: n, token: true, tapped: false, etbTurn: S.turn, ...extra }; S.bf.push(t); made.push(t); noteEnter(t); }   // Parallel Lives doubles them
   log("token", { c: short(source), tokens: tokenWords(list) });
   return made;
 }
@@ -3026,6 +3070,7 @@ async function resolveZadaTrigger(it) {
   const e = it.eff, src = S.bf.find(q => q.uid === it.src);
   if (KODAMA_TRIGS.includes(e)) return resolveKodamaTrigger(it, src);
   if (TROI_TRIGS.includes(e)) return resolveTroiTrigger(it, src);
+  if (CASUAL_TRIGS.includes(e)) return resolveCasualTrigger(it, src);
   if (e === "pyro") makeTokens([[ELEMENTAL, 1]], PYRO);
   else if (e === "etbtok") makeTokens((C[it.name] || {}).etbTokens || [], it.name);
   else if (e === "tokens") makeTokens(it.tokens, it.name);
@@ -3184,11 +3229,12 @@ function enterItems(p) {
   const out = [];
   if (p.uid != null && !S.bf.includes(p)) return out;
   const id = ident(p), own = !p.frog && !p.faceDown && !p.asLand && OWN_ETB[id];
-  if (own) for (let i = 0, m = mult(p, false); i < m; i++) out.push(trig(own, { src: p.uid, name: id, n: 1 }));
+  if (own) for (let i = 0, m = mult(p, false) + panExtra(p); i < m; i++) out.push(trig(own, { src: p.uid, name: id, n: 1 }));
   const land = isLandP(p), art = isArtifactP(p), mv = permMv(p), label = permLabel(p);
   for (const q of S.bf) {
     if (q.frog || q.faceDown) continue;
-    const qi = ident(q), add = (eff, extra) => { for (let i = 0, m = mult(q, false); i < m; i++) out.push(trig(eff, { src: q.uid, ...extra })); };
+    const qi = ident(q), add = (eff, extra) => { for (let i = 0, m = mult(q, false) + panExtra(p); i < m; i++) out.push(trig(eff, { src: q.uid, ...extra })); };
+    casualEnter(p, q, qi, add);
     if (qi === KODAMA && q !== p && p.byKodama !== q.uid) add("kodama", { mv, name: label, ent: p.uid });   // it triggers even with nothing in hand: you can respond (Quirion Ranger, Meloku) and fill it
     if (qi === CURIO && !art) add("curio", { ent: p.uid, kinds: permKinds(p), name: label });
     if (qi === TEZ_CAP && art && isPW(q)) add("tezCap");
@@ -3399,9 +3445,9 @@ async function resolveKodamaTrigger(it, src) {
     if (t && t !== "opp") { t.tapped = !t.tapped; log("Sewer-veillance Cam", { c: permLabel(t), now: t.tapped ? "tapped" : "untapped" }); }
     else log("Sewer-veillance Cam", { note: t ? "an opponent's creature" : "no target" });
   } else if (e === "hideaway") {
-    const top = S.lib.splice(0, 5);
+    const top = S.lib.splice(0, (C[it.name] || {}).hideaway || 5);
     if (!top.length) return;
-    const n = await pickName("Fight Rigging: hideaway. Exile which card face down?", top, top.find(x => !isLandCard(x)) || top[0], "Exile it", RIGGING);
+    const n = await pickName(`${short(it.name)}: hideaway. Exile which card face down?`, top, top.find(x => !isLandCard(x)) || top[0], "Exile it", it.name);
     const hid = n || top[0];
     S.ex.push({ n: hid, hidden: true, by: it.src });
     if (src) src.hidden = hid;
@@ -3842,14 +3888,14 @@ function poolFor(kind, src) {
   return list.sort((a, b) => b.tapped - a.tapped);
 }
 /* ---- opponents: a deck each, and a hand of real cards from it */
-function oppDecks() { return DECKS.filter(d => d.id !== DECK.id && !d.commanders.some(n => COMMANDERS.includes(n))); }
+function oppDecks() {
+  const all = DECKS.filter(d => d.id !== DECK.id && !d.commanders.some(n => COMMANDERS.includes(n))), casual = all.filter(d => d.casual);
+  return casual.length ? casual : all;   // the casual decks are the opponents when there are any
+}
 function oppDeckOf(i) {
   const o = S.opp[i], pool = oppDecks();
   if (!pool.length) return null;
-  if (!o.deck || !pool.some(d => d.id === o.deck)) {
-    const used = S.opp.map(x => x.deck), free = pool.filter(d => !used.includes(d.id));
-    o.deck = (free.length ? free : pool)[Math.floor(rnd() * (free.length ? free : pool).length)].id;
-  }
+  if (!o.deck || !pool.some(d => d.id === o.deck)) o.deck = pool[i % pool.length].id;   // one deck per seat
   return pool.find(d => d.id === o.deck);
 }
 /* the cards opponent i holds: kept between activations, topped up from their deck when they draw, trimmed when they spend cards */
@@ -3869,7 +3915,7 @@ function beginOppTurn() {
   const o = S.opp[i];
   const woke = [];
   for (const p of S.bf) if ((C[ident(p)] || {}).otherUntap && p.tapped && !p.frog) { p.tapped = false; woke.push(short(p.name)); }   // Bender's Waterskin
-  if (o.lib > 0) { o.lib--; o.hand++; }
+  if (o.lib > 0) { o.lib--; o.hand++; oppDrew2(i, 1, false); }
   log("opponent's turn", { opp: i + 1, hand: o.hand, untapped: woke.length ? woke : undefined });
   toast(`Opponent ${i + 1}'s turn (${o.hand} cards in hand). Activate Troi or act at instant speed, then end their turn.`, "win");
 }
@@ -3878,6 +3924,7 @@ async function endOppTurn() {
   snapshotUndo();
   const i = S.oppTurn;
   S.oppSim = simOpps ? simulateOpponents([i]) : null;
+  casualAfterSim(S.oppSim);
   await afterOpponents();
   S.pool = emptyPool(); S.rpool = [];
   log("opponent's turn ends", { opp: i + 1 });
@@ -4229,6 +4276,728 @@ function troiEndStep() {
   const n = S.bf.filter(q => !isLandP(q) && q.tapped); n.forEach(q => { q.tapped = false; });
   log("Unstoppable Plan", { untapped: n.map(permLabel) });
 }
+/* ------------------------------------------------------------------ the casual decks: Y'shtola, Pantlaza Dinosaurs, Miirym Dragons
+   Built to be Troi's opponents (each opponent plays one of them, so Troi copies their real spells) and playable
+   decks of their own. Shared pieces: cost reducers (c.reduce, c.selfReduce), enter watchers (casualEnter), the life
+   hooks (gainLife, oppLost), combat triggers (casualAttack, casualHit), damage to your creatures (enrage), Panharmonicon,
+   Parallel Lives and Delney through the trigger counts, and your upkeep, first main phase and end step. Effects on the
+   opponents' boards, which the page doesn't track, are logged as notes. */
+const YSHTOLA = "Y'shtola, Night's Blessed", PANTLAZA = "Pantlaza, Sun-Favored", MIIRYM = "Miirym, Sentinel Wyrm", DELNEY = "Delney, Streetwise Lookout";
+const WELCOME = "Welcome to . . . // Jurassic Park", MANUAL = "Monster Manual // Zoological Study", ETALI = "Etali, Primal Conqueror // Etali, Primal Sickness";
+const TOK = {
+  dino33: ["Dinosaur 3/3 Token", { s: "Dinosaur", c: "G", pt: [3, 3], ty: ["Dinosaur"], trample: 1 }], dino31: ["Dinosaur 3/1 Token", { s: "Dinosaur", c: "R", pt: [3, 1], ty: ["Dinosaur"] }],
+  fungus: ["Fungus Dinosaur Token", { s: "Fungus Dinosaur", c: "G", pt: [0, 0], ty: ["Fungus", "Dinosaur"] }], dinoBeast: ["Dinosaur Beast Token", { s: "Dinosaur Beast", c: "G", pt: [0, 0], ty: ["Dinosaur", "Beast"], trample: 1 }],
+  orcs: ["Orc Army Token", { s: "Orc Army", c: "B", pt: [0, 0], ty: ["Orc", "Army"] }], shifter: ["Shapeshifter Token", { s: "Shapeshifter", c: "", pt: [3, 2], ty: ["Shapeshifter"] }],
+  elephant: ["Elephant Token", { s: "Elephant", c: "G", pt: [3, 3], ty: ["Elephant"] }], beast: ["Beast Token", { s: "Beast", c: "G", pt: [3, 3], ty: ["Beast"] }],
+  vampire: ["Vampire Token", { s: "Vampire", c: "W", pt: [1, 1], ty: ["Vampire"] }], dragon66: ["Dragon 6/6 Token", { s: "Dragon", c: "R", pt: [6, 6], ty: ["Dragon"], flying: 1 }],
+  dinoX: ["Dinosaur X/X Token", { s: "Dinosaur", c: "G", pt: [0, 0], ty: ["Dinosaur"], trample: 1 }],
+};
+for (const [n, d] of Object.values(TOK)) C[n] = { n, k: "creature", token: 1, ...d };
+const T_ = k => TOK[k][0];
+CHAPTERS[WELCOME] = ["an opponent's noncreature artifact becomes a 0/4 Wall", "a 3/3 Dinosaur with trample and haste", "destroy all Walls, then transform into Jurassic Park"];
+if (C["Enlightened Tutor"]) C["Enlightened Tutor"].tutorType = ["artifact", "enchantment"];
+if (C["Worldly Tutor"]) C["Worldly Tutor"].tutorType = ["creature"];
+if (C["Teferi's Protection"]) C["Teferi's Protection"].exileSelf = 1;
+const on = n => S.bf.filter(q => ident(q) === n && !q.frog && !q.faceDown);
+const hasTy = (p, t) => typesOf(p).includes(t);
+const cardTy = (n, t) => ((C[n] || {}).ty || []).includes(t);
+const dragons = () => S.bf.filter(q => isCreatureP(q) && hasTy(q, "Dragon"));
+function totalPower() { return S.bf.filter(isCreatureP).reduce((s, q) => s + Math.max(0, power(q)), 0); }
+function panExtra(p) { return p && (isArtifactP(p) || isCreatureP(p)) ? on("Panharmonicon").length : 0; }   // an artifact or creature entering: triggers once more
+function tokenMult() { return 2 ** on("Parallel Lives").length; }
+function treasureAmt() { return S.bf.some(q => ident(q) === "Goldspan Dragon" && !q.frog) ? 2 : 1; }   // Goldspan: Treasures make two
+function noMaxHand() { return !!S.noMaxHand || S.bf.some(q => (C[ident(q)] || {}).noMax && !q.frog); }
+function landDrops() { return 1 + S.bf.filter(q => (C[ident(q)] || {}).extraLand && !q.frog).length; }
+/* cost: reducers you control, and spells that get cheaper by themselves */
+function casualReduction(name, zone) {
+  const c = C[name] || {}, creature = cardTypes(name).includes("creature");
+  let r = 0;
+  for (const p of S.bf) {
+    const d = (C[ident(p)] || {}).reduce; if (!d || p.frog) continue;
+    const [n, what] = d;
+    if (what === "noncreature" ? !creature : what === "creature" ? creature : what === "chosen" ? creature && !!p.ctype && cardTy(name, p.ctype)
+      : what === "graveyard" ? ["gycast", "flashback", "escape", "harmonize"].includes(zone) : cardTy(name, what)) r += n;
+  }
+  const s = c.selfReduce;
+  if (s === "power") r += greatestPower();
+  else if (s === "totalPower") r += totalPower();
+  else if (s === "dragonMv") r += dragons().reduce((a, q) => a + ((C[ident(q)] || {}).mv || 0), 0);
+  else if (s === "creatures") r += S.bf.filter(isCreatureP).length;
+  return r;
+}
+/* ---- life */
+function gainLife(n, why) {
+  if (n <= 0) return;
+  S.life += n; log("gain life", { c: short(why), life: n });
+  for (const p of [...on("Vito, Thorn of the Dusk Rose"), ...on("Enduring Tenacity")]) oppLoses(S.target, n, ident(p));   // target opponent loses that much
+}
+/* every point an opponent loses: Mindcrank mills, Bloodchief Ascension drains, Emet-Selch wakes up, Y'shtola counts it */
+function oppLost(i, n, src) {
+  if (n <= 0) return;
+  const L = S.lost && S.lost.key === turnKey() ? S.lost : (S.lost = { key: turnKey(), opp: {} });
+  L.opp[i] = (L.opp[i] || 0) + n;
+  const o = S.opp[i];
+  if (on("Mindcrank").length) {
+    const k = Math.min(o.lib, n * on("Mindcrank").length);
+    o.lib -= k;
+    if (k && on("Bloodchief Ascension").some(q => (q.counters || 0) >= 3) && !S.inLoop) {   // each milled card drains 2, which mills more: a loop
+      S.inLoop = true;
+      const victims = on("Vito, Thorn of the Dusk Rose").length + on("Enduring Tenacity").length ? aliveOpps() : [i];
+      for (const j of victims) { const before = S.opp[j].life; S.opp[j].life = Math.min(0, S.opp[j].life); S.opp[j].lib = 0; S.life += 2 * Math.max(0, before); }
+      log("Mindcrank + Bloodchief Ascension", { note: `each milled card drains 2, which mills more: opponent${victims.length > 1 ? "s " + victims.map(j => j + 1).join(", ") : " " + (i + 1)} drained out` });
+      toast("Mindcrank + Bloodchief Ascension loop: the drained opponents are out.", "win");
+      S.inLoop = false; return;
+    }
+    if (k) log("Mindcrank", { opp: i + 1, milled: k });
+  }
+  if (on("Emet-Selch of the Third Seat").length && S.emetKey !== turnKey() && S.gy.some(isSpell)) { S.emetKey = turnKey(); (S.enterQ = S.enterQ || []).push(trig("emet", { src: on("Emet-Selch of the Third Seat")[0].uid })); }
+}
+function lostThisTurn() { const L = S.lost && S.lost.key === turnKey() ? S.lost.opp : {}; return Object.values(L); }
+/* an opponent draws: Sheoldred drains them; extra draws set off Orcish Bowmasters */
+function oppDrew2(i, n, extra) {
+  for (const p of on("Sheoldred, the Apocalypse")) oppLoses(i, 2 * n, "Sheoldred");
+  if (extra) for (const p of on("Orcish Bowmasters")) for (let k = 0; k < n; k++) { dealDamage({ kind: "opp", i }, 1, "Orcish Bowmasters"); amass(1); }
+}
+function amass(n) {
+  let a = S.bf.find(q => ident(q) === T_("orcs"));
+  if (!a) a = makeTokens([[T_("orcs"), 1]], "amass")[0];
+  if (a) { a.counters = (a.counters || 0) + n; log("amass", { orcs: n, counters: a.counters }); }
+}
+/* ---- watchers when a permanent enters (called from enterItems for each permanent q you control) */
+function casualEnter(p, q, qi, add) {
+  const cr = isCreatureP(p), pw = cr ? power(p) : 0, self = p === q, nontoken = !p.token;
+  if (!cr) return;
+  if (qi === "Garruk's Uprising" && pw >= 4) add("cDraw", { label: "Garruk's Uprising: a creature with power 4 or more entered, draw" });
+  if (qi === "Elemental Bond" && pw >= 3) add("cDraw", { label: "Elemental Bond: a creature with power 3 or more entered, draw" });
+  if (qi === "Temur Ascendancy" && pw >= 4) add("cDraw", { label: "Temur Ascendancy: a creature with power 4 or more entered, draw" });
+  if (qi === "Vaultborn Tyrant" && pw >= 4) add("vaultborn", {});
+  if (qi === "The Great Henge" && nontoken) add("henge", { ent: p.uid });
+  if (qi === "Cream of the Crop" && pw > 0) add("cream", { n: pw });
+  if (qi === "Terror of the Peaks" && !self) add("terror", { n: pw, name: permLabel(p) });
+  if (qi === "Marauding Raptor" && !self) add("marauding", { ent: p.uid });
+  if (qi === "Kindred Discovery" && q.ctype && hasTy(p, q.ctype)) add("cDraw", { label: `Kindred Discovery: a ${q.ctype} entered, draw` });
+  const dragon = hasTy(p, "Dragon");
+  if (dragon && nontoken && !self && qi === MIIRYM) add("miirym", { ent: p.uid });
+  if (dragon && nontoken && !self && qi === "Lathliss, Dragon Queen") add("lathliss", {});
+  if (dragon && qi === "Ganax, Astral Hunter") add("ganax", {});
+  if (dragon && (qi === "Scourge of Valkas" || qi === "Dragon Tempest")) add("valkas", { ent: p.uid, name: permLabel(p) });
+  if (dragon && qi === "Dragon's Hoard") add("hoard", {});
+  if (dragon && qi === "Sarkhan, Soul Aflame" && !self) add("sarkhan", { ent: p.uid, name: permLabel(p) });
+  if (qi === "Dragon Tempest" && (C[ident(p)] || {}).flying) add("tempest", { ent: p.uid });
+  if (hasTy(p, "Dinosaur") && qi === PANTLAZA && S.pantlazaKey !== turnKey()) add("pantlaza", { n: toughness(p), name: permLabel(p) });
+}
+const CASUAL_ETB = { "Earthshaker Dreadmaw": "dreadmaw", "Topiary Stomper": "stomper", [ETALI]: "etali", "Apex Altisaur": "apex", "Bronzebeak Foragers": "bronzebeak",
+  "Regisaur Alpha": "regisaur", "Regal Behemoth": "monarch", "Wakening Sun's Avatar": "wakening", "Zacama, Primal Calamity": "zacama", "Ghalta, Stampede Tyrant": "stampede",
+  "Trumpeting Carnosaur": "discover5", "Astral Dragon": "astral", "Ureni of the Unwritten": "ureni", "Orcish Bowmasters": "bowmasters", "Garruk's Uprising": "uprising",
+  "Mosswort Bridge": "hideaway", "The One Ring": "ring" };
+Object.assign(OWN_ETB, CASUAL_ETB);
+/* ---- as it enters */
+async function casualAsEnters(p) {
+  const id = ident(p), c = C[id] || {};
+  if (c.chooseType && !p.ctype) p.ctype = await chooseCreatureType(`${short(id)}: choose a creature type`, id);
+  if (c.cavern === "choose" && !p.ctype) p.ctype = await chooseCreatureType(`${short(id)}: choose a creature type for its coloured mana`, id);
+  if (c.cavern && c.cavern !== "choose") p.ctype = c.cavern;
+  if (p.name === "Cursed Mirror" && !p.copyOf) {
+    const names = [...new Set(S.bf.filter(q => q !== p && isCreatureP(q)).map(ident))];
+    if (names.length) {
+      const n = await pickName("Cursed Mirror: become a copy of a creature until end of turn (with haste)?", names, names[0], "Copy it", p.name, true);
+      if (n) { p.copyOf = n; p.mirrorTurn = S.turn; p.hasteTurn = S.turn; log("Cursed Mirror", { copy: short(n), note: "until end of turn, with haste" }); }
+    }
+  }
+  if (id === "Ravenous Tyrannosaurus") {
+    const crs = S.bf.filter(q => q !== p && isCreatureP(q));
+    const idx = crs.length ? await multiPick("Devour 3: sacrifice any number of creatures (three +1/+1 counters each)", crs.map(permLabel), crs.length, [], false, id, "Devour them") : [];
+    for (const i of idx || []) leaveBf(crs[i], "die", "devour");
+    if ((idx || []).length) { p.counters = (p.counters || 0) + 3 * idx.length; log("devour", { c: "Ravenous Tyrannosaurus", counters: p.counters }); }
+  }
+  if (id === "Talion, the Kindly Lord" && !p.number) {
+    const box = document.createElement("div"); box.className = "form";
+    box.innerHTML = `<label for="talionN">A number from 1 to 10</label><input id="talionN" type="number" min="1" max="10" value="3" inputmode="numeric">`;
+    pendingArt = id; await openSheet("Talion: choose a number", box, [["Choose it", "go", "primary"]]);
+    p.number = Math.max(1, Math.min(10, Math.floor(+$("talionN").value || 3))); log("Talion", { number: p.number });
+  }
+  if (isCreatureP(p) && !p.token && on("Rhythm of the Wild").length && p.riot == null) {   // riot
+    pendingArt = "Rhythm of the Wild";
+    const v = quiet ? "haste" : await openSheet(`Riot: ${permLabel(p)} enters with a +1/+1 counter or haste?`, null, [["Haste", "haste", "primary"], ["+1/+1 counter", "counter"]]);
+    p.riot = v || "haste";
+    if (p.riot === "counter") p.counters = (p.counters || 0) + 1; else p.hasteTurn = S.turn;
+  }
+}
+async function chooseCreatureType(title, art) {
+  const types = [...new Set(DECK.cards.concat(COMMANDERS).flatMap(n => cardTypes(n).includes("creature") ? (C[n].ty || []) : []))].sort();
+  const counts = Object.fromEntries(types.map(t => [t, DECK.cards.filter(n => cardTy(n, t)).length]));
+  const pre = [...types].sort((a, b) => counts[b] - counts[a])[0] || "Human";
+  if (quiet) return pre;
+  const wrap = document.createElement("div"); wrap.className = "form";
+  wrap.innerHTML = `<label for="ctT">Creature type</label><select id="ctT">${types.map(t => `<option ${t === pre ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+  pendingArt = art; await openSheet(title, wrap, [["Choose it", "go", "primary"]]);
+  const t = ($("ctT") && $("ctT").value) || pre;
+  log(short(art), { type: t });
+  return t;
+}
+/* ---- discover N: exile from the top until a nonland card with mana value N or less; cast it free or take it */
+async function discover(n, source) {
+  const seen = []; let hit = null;
+  while (S.lib.length) { const x = S.lib.shift(); if (!isLandCard(x) && ((C[x] || {}).mv || 0) <= n) { hit = x; break; } seen.push(x); }
+  S.lib.push(...shuffle(seen));
+  log("discover", { c: short(source), n, exiled: seen.length, found: hit ? short(hit) : "nothing" });
+  if (!hit) return;
+  pendingArt = hit;
+  const v = quiet ? "cast" : await openSheet(`${short(source)}: discover ${n} found ${short(hit)}. Cast it without paying its mana cost, or put it into your hand?`, null, [["Cast it free", "cast", "primary"], ["Put it into your hand", "hand"]]);
+  if (v === "hand") { S.hand.push(hit); return; }
+  S.ex.push({ n: hit, play: true, until: S.turn });
+  await cast(hit, "exile", { free: true, alt: "discover", noSnap: true });
+}
+/* the top card of an opponent's library: a random card from the deck they play */
+function oppTop(i) { const d = oppDeckOf(i); return d ? d.cards[Math.floor(rnd() * d.cards.length)] : null; }
+async function castFreeFrom(cards, source) {   // [{n, owner}] exiled: cast any number of the nonland ones free
+  const spells = cards.filter(x => x.n && !isLandCard(x.n));
+  for (const x of cards) S.ex.push({ n: x.n, owner: x.owner });
+  if (!spells.length) return;
+  const idx = await multiPick(`${short(source)}: cast any of these without paying their mana costs`, spells.map(x => x.n + (x.owner != null ? ` (opponent ${x.owner + 1}'s)` : "")), spells.length, spells.map((x, i) => i), false, source, "Cast them");
+  for (const i of idx || []) {
+    const x = spells[i], e = S.ex.find(z => z.n === x.n && z.owner === x.owner && !z.play);
+    if (e) { e.play = true; e.until = S.turn; }
+    await cast(x.n, "exile", { free: true, alt: short(source), noSnap: true });
+  }
+}
+/* ---- combat */
+function casualAttack(att) {
+  const items = [], add = (eff, extra, m = 1) => { for (let i = 0; i < m; i++) items.push(trig(eff, extra)); };
+  const dragonsAtt = att.filter(p => hasTy(p, "Dragon"));
+  for (const p of att) {
+    const id = ident(p), m = mult(p, false);
+    if (id === "Etali, Primal Storm") add("etaliStorm", { src: p.uid }, m);
+    if (id === "Ravenous Tyrannosaurus") add("cNote", { label: `Ravenous Tyrannosaurus deals ${power(p)} damage to up to one other target creature (excess to its controller)` }, m);
+    if (id === "Scion of Calamity") add("myriad", { src: p.uid }, m);
+    if (p.name === "Sunfrill Imitator") add("sunfrill", { src: p.uid }, m);
+    if (id === "Klauth, Unrivaled Ancient") add("klauth", { src: p.uid }, m);
+    if (id === "Savage Ventmaw") add("ventmaw", { src: p.uid }, m);
+    if (id === "Thrakkus the Butcher") add("thrakkus", { src: p.uid }, m);
+    if (id === "Goldspan Dragon") add("goldspan", { src: p.uid }, m);
+    if (id === "Ureni of the Unwritten") add("ureni", { src: p.uid }, m);
+  }
+  for (const q of S.bf) {
+    const qi = ident(q); if (q.frog) continue;
+    if (qi === "Ghalta and Mavren") add("mavren", { src: q.uid, n: att.length });
+    for (const d of dragonsAtt) {
+      if (qi === "Atarka, World Render") add("atarka", { target: d.uid, label: permLabel(d) });
+      if (qi === "Utvara Hellkite") add("utvara", {});
+    }
+    if (qi === "Kindred Discovery" && q.ctype) for (const p of att) if (hasTy(p, q.ctype)) add("cDraw", { label: `Kindred Discovery: a ${q.ctype} attacked, draw` });
+  }
+  return items;
+}
+/* combat damage to a player: per attacker */
+function casualHit(p, n, opp) {
+  const items = [], id = ident(p), add = (eff, extra) => items.push(trig(eff, { src: p.uid, n, opp, ...extra }));
+  if (n <= 0) return items;
+  if (id === "Ancient Copper Dragon") add("copper", {});
+  if (id === "Ancient Silver Dragon") add("silver", {});
+  if (id === "Balefire Dragon") add("cNote", { label: `Balefire Dragon deals ${n} damage to each creature opponent ${opp + 1} controls` });
+  if (id === "Gishath, Sun's Avatar") add("gishath", {});
+  if (id === "Scion of Calamity") add("cNote", { label: `Scion of Calamity: destroy an artifact or enchantment opponent ${opp + 1} controls` });
+  if (id === "Etali, Primal Conqueror // Etali, Primal Sickness" && backUp(p)) { S.opp[opp].poison = (S.opp[opp].poison || 0) + n; log("poison", { opp: opp + 1, counters: S.opp[opp].poison }); if (S.opp[opp].poison >= 10) { S.opp[opp].life = 0; toast(`Opponent ${opp + 1} has ten poison counters.`, "win"); } }
+  for (const q of on("Old Gnawbone")) items.push(trig("gnawbone", { n }));
+  if (hasTy(p, "Dinosaur")) for (const q of on("Curious Altisaur")) items.push(trig("cDraw", { label: "Curious Altisaur: a Dinosaur dealt combat damage, draw" }));
+  for (const a of S.bf.filter(q => q.on === p.uid)) {
+    const an = ident(a);
+    if (an === "Curiosity" || an === "Ophidian Eye") items.push(trig("cDraw", { label: `${an}: the enchanted creature dealt damage, draw` }));
+    if (an === "Helm of the Ghastlord") { if (cardColors(id).includes("U")) items.push(trig("cDraw", { label: "Helm of the Ghastlord: draw" })); if (cardColors(id).includes("B")) items.push(trig("cNote", { label: `Helm of the Ghastlord: opponent ${opp + 1} discards a card` })); }
+  }
+  return items;
+}
+function hasTrample(p) { return !!(C[ident(p)] || {}).trample || on("Garruk's Uprising").length > 0 || (p.trampleTurn === S.turn); }
+/* ---- damage to your creatures: enrage, Wrathful Raptors / Red Dragon, Temple Altisaur */
+function casualPrevent(p, n) {
+  if (hasTy(p, "Dinosaur") && S.bf.some(q => q !== p && ident(q) === "Temple Altisaur" && !q.frog) && n > 1) { log("Temple Altisaur", { c: permLabel(p), prevented: n - 1 }); return 1; }
+  return n;
+}
+function casualDamaged(p, n) {
+  const items = [], id = ident(p);
+  if (id === "Polyraptor") items.push(trig("polyraptor", { name: permLabel(p), ent: p.uid }));
+  if (id === "Apex Altisaur") items.push(trig("cNote", { label: "Apex Altisaur's enrage: it fights up to one creature you don't control" }));
+  if (hasTy(p, "Dinosaur")) for (const q of on("Wrathful Raptors")) items.push(trig("wrathful", { n, name: permLabel(p) }));
+  if (hasTy(p, "Dragon")) for (const q of on("Wrathful Red Dragon")) items.push(trig("wrathful", { n, name: permLabel(p) }));
+  if (items.length) { const empty = !S.stack.length; S.stack.push(...items); if (empty && items.length === 1 && !holdPriority) items[0].auto = true; }
+}
+/* ---- your turn: upkeep (after the draw here), first main phase, end step, cleanup */
+async function casualUpkeep() {
+  for (const p of on("The One Ring")) if (p.burden) { S.life -= p.burden; log("The One Ring", { life: -p.burden }); }
+  for (const p of on("Bonehoard Dracosaur")) {
+    const ex = S.lib.splice(0, 2);
+    for (const x of ex) S.ex.push({ n: x, play: true, until: S.turn });
+    if (ex.some(isLandCard)) makeTokens([[T_("dino31"), 1]], "Bonehoard Dracosaur");
+    if (ex.some(x => !isLandCard(x))) { addTreasure(1); log("Bonehoard Dracosaur", { treasures: 1 }); }
+    log("Bonehoard Dracosaur", { exiled: ex.map(short), note: "play them this turn" });
+  }
+  for (const p of on("Descendants' Path")) {
+    const top = S.lib[0]; if (!top) break;
+    const share = cardTypes(top).includes("creature") && S.bf.some(q => isCreatureP(q) && typesOf(q).some(t => cardTy(top, t)));
+    pendingArt = top;
+    const v = share && !quiet ? await openSheet(`Descendants' Path: ${short(top)} shares a creature type with one of yours. Cast it without paying its mana cost?`, null, [["Cast it free", "go", "primary"], ["Put it on the bottom", null]]) : null;
+    if (v === "go") { S.lib.shift(); S.ex.push({ n: top, play: true, until: S.turn }); await cast(top, "exile", { free: true, alt: "Descendants' Path", noSnap: true }); }
+    else { S.lib.push(S.lib.shift()); log("Descendants' Path", { revealed: short(top), to: "bottom" }); }
+  }
+  if (on("Sylvan Library").length && S.lib.length >= 2 && !quiet) {
+    const got = draw(2, "Sylvan Library");
+    const box = cardList(got, () => {});
+    pendingArt = "Sylvan Library";
+    const v = await openSheet(`Sylvan Library: you drew ${got.map(short).join(" and ")}. Keep them for 4 life each, or put them back?`, box, [["Put both back", "back", "primary"], ["Keep one (4 life)", "one"], ["Keep both (8 life)", "both"]]);
+    const keep = v === "both" ? 2 : v === "one" ? 1 : 0;
+    const back = got.slice(keep);
+    for (const n of back.reverse()) { S.hand.splice(S.hand.lastIndexOf(n), 1); S.lib.unshift(n); }
+    S.life -= 4 * keep; S.turnStats.draws -= back.length;
+    log("Sylvan Library", { kept: keep, life: -4 * keep });
+  }
+  // first main phase
+  for (const p of on("Hulking Raptor")) { addMana("G", 2); log("Hulking Raptor", { mana: "GG" }); }
+  for (const p of on("Black Market Connections")) {
+    const box = document.createElement("div"); box.className = "form";
+    box.innerHTML = [["bmT", "Sell Contraband: a Treasure, lose 1 life", true], ["bmD", "Buy Information: draw a card, lose 2 life", true], ["bmS", "Hire a Mercenary: a 3/2 Shapeshifter, lose 3 life", false]]
+      .map(([id, l, c]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="${id}" ${c ? "checked" : ""}> ${l}</label>`).join("");
+    pendingArt = "Black Market Connections";
+    if (!quiet) await openSheet("Black Market Connections: choose one or more", box, [["Do it", "go", "primary"]]);
+    const ck = id => quiet ? id !== "bmS" : !!($(id) && $(id).checked);
+    if (ck("bmT")) { addTreasure(1); S.life -= 1; }
+    if (ck("bmD")) { draw(1, "Black Market Connections"); S.life -= 2; }
+    if (ck("bmS")) { makeTokens([[T_("shifter"), 1]], "Black Market Connections"); S.life -= 3; }
+  }
+  render();
+}
+function casualEndStep() {
+  if (on(YSHTOLA).length && (lostThisTurn().some(n => n >= 4) || (S.lifeAtTurn != null && S.lifeAtTurn - S.life >= 4))) for (const p of on(YSHTOLA)) for (let k = 0, m = mult(p, false); k < m; k++) draw(1, "Y'shtola");
+  for (const p of on("Bloodchief Ascension")) if (lostThisTurn().some(n => n >= 2)) { p.counters = (p.counters || 0) + 1; log("Bloodchief Ascension", { quest: p.counters }); }
+  if (S.monarch) draw(1, "the monarch");
+}
+function casualCleanup() {
+  for (const p of S.bf) if ((p.mirrorTurn === S.turn || p.sarkTurn === S.turn)) { delete p.copyOf; delete p.mirrorTurn; delete p.sarkTurn; }
+  if (S.combat && S.combat.myriad) { S.bf = S.bf.filter(q => !S.combat.myriad.includes(q.uid)); }
+}
+/* ---- triggers */
+Object.assign(TRIG, {
+  cDraw:      { nm: "Draw", rank: 2, label: it => it.label },
+  cNote:      { nm: "Note", rank: 5, label: it => it.label },
+  yshtola:    { nm: "Y'shtola", src: YSHTOLA, rank: 2, label: () => "Y'shtola: 2 damage to each opponent, you gain 2 life" },
+  papalymo:   { nm: "Papalymo", src: "Papalymo Totolymo", rank: 2, label: () => "Papalymo: 1 damage to each opponent, you gain 1 life" },
+  emet:       { nm: "Emet-Selch", src: "Emet-Selch of the Third Seat", rank: 5, label: () => "Emet-Selch: cast an instant or sorcery from your graveyard" },
+  vaultborn:  { nm: "Vaultborn", src: "Vaultborn Tyrant", rank: 2, label: () => "Vaultborn Tyrant: gain 3 life, draw a card" },
+  henge:      { nm: "Henge", src: "The Great Henge", rank: 2, label: () => "The Great Henge: a +1/+1 counter, draw a card" },
+  cream:      { nm: "Cream", src: "Cream of the Crop", rank: 4, label: it => `Cream of the Crop: look at the top ${it.n}` },
+  terror:     { nm: "Terror", src: "Terror of the Peaks", rank: 3, label: it => `Terror of the Peaks: ${it.n} damage to any target (${it.name} entered)` },
+  marauding:  { nm: "Marauding", src: "Marauding Raptor", rank: 3, label: () => "Marauding Raptor: 2 damage to the creature that entered" },
+  miirym:     { nm: "Miirym", src: MIIRYM, rank: 3, label: () => "Miirym: a token copy of the Dragon, not legendary" },
+  lathliss:   { nm: "Lathliss", src: "Lathliss, Dragon Queen", rank: 3, label: () => "Lathliss: a 5/5 flying Dragon" },
+  ganax:      { nm: "Ganax", src: "Ganax, Astral Hunter", rank: 2, label: () => "Ganax: a Treasure" },
+  valkas:     { nm: "Dragon damage", rank: 3, label: it => `${it.name} entered: X damage to any target (X = your Dragons)` },
+  hoard:      { nm: "Hoard", src: "Dragon's Hoard", rank: 2, label: () => "Dragon's Hoard: a gold counter" },
+  sarkhan:    { nm: "Sarkhan", src: "Sarkhan, Soul Aflame", rank: 4, label: it => `Sarkhan: become a copy of ${it.name} until end of turn` },
+  tempest:    { nm: "Tempest", src: "Dragon Tempest", rank: 2, label: () => "Dragon Tempest: it gains haste" },
+  pantlaza:   { nm: "Pantlaza", src: PANTLAZA, rank: 4, label: it => `Pantlaza: discover ${it.n} (${it.name} entered)` },
+  dreadmaw:   { nm: "Dreadmaw", src: "Earthshaker Dreadmaw", rank: 4, label: () => "Earthshaker Dreadmaw: draw for each other Dinosaur" },
+  stomper:    { nm: "Stomper", src: "Topiary Stomper", rank: 4, label: () => "Topiary Stomper: a basic land onto the battlefield tapped" },
+  etali:      { nm: "Etali", src: ETALI, rank: 4, label: () => "Etali: each player exiles from the top until a nonland card; cast them free" },
+  apex:       { nm: "Apex", src: "Apex Altisaur", rank: 4, label: () => "Apex Altisaur: it fights up to one creature you don't control" },
+  bronzebeak: { nm: "Bronzebeak", src: "Bronzebeak Foragers", rank: 4, label: () => "Bronzebeak Foragers: exile a nonland permanent from each opponent" },
+  regisaur:   { nm: "Regisaur", src: "Regisaur Alpha", rank: 2, label: () => "Regisaur Alpha: a 3/3 Dinosaur with trample" },
+  monarch:    { nm: "Monarch", src: "Regal Behemoth", rank: 2, label: () => "Regal Behemoth: you become the monarch" },
+  wakening:   { nm: "Wakening", src: "Wakening Sun's Avatar", rank: 4, label: () => "Wakening Sun's Avatar: destroy all non-Dinosaur creatures" },
+  zacama:     { nm: "Zacama", src: "Zacama, Primal Calamity", rank: 4, label: () => "Zacama: untap all lands you control" },
+  stampede:   { nm: "Ghalta", src: "Ghalta, Stampede Tyrant", rank: 4, label: () => "Ghalta: put any number of creature cards from your hand onto the battlefield" },
+  discover5:  { nm: "Discover", src: "Trumpeting Carnosaur", rank: 4, label: () => "Trumpeting Carnosaur: discover 5" },
+  astral:     { nm: "Astral", src: "Astral Dragon", rank: 4, label: () => "Astral Dragon: two 3/3 flying Dragon copies of a noncreature permanent" },
+  ureni:      { nm: "Ureni", src: "Ureni of the Unwritten", rank: 4, label: () => "Ureni: look at the top eight, a Dragon onto the battlefield" },
+  bowmasters: { nm: "Bowmasters", src: "Orcish Bowmasters", rank: 3, label: () => "Orcish Bowmasters: 1 damage to any target, amass Orcs 1" },
+  uprising:   { nm: "Uprising", src: "Garruk's Uprising", rank: 2, label: () => "Garruk's Uprising: draw if you control a creature with power 4 or more" },
+  ring:       { nm: "Ring", src: "The One Ring", rank: 4, label: () => "The One Ring: protection from everything until your next turn (if you cast it)" },
+  etaliStorm: { nm: "Etali", src: "Etali, Primal Storm", rank: 4, label: () => "Etali, Primal Storm: exile the top card of each library, cast them free" },
+  myriad:     { nm: "Myriad", src: "Scion of Calamity", rank: 3, label: () => "Myriad: a token copy attacking each other opponent" },
+  sunfrill:   { nm: "Sunfrill", src: "Sunfrill Imitator", rank: 4, label: () => "Sunfrill Imitator: become a copy of another Dinosaur" },
+  klauth:     { nm: "Klauth", src: "Klauth, Unrivaled Ancient", rank: 2, label: () => "Klauth: mana equal to the attackers' total power" },
+  ventmaw:    { nm: "Ventmaw", src: "Savage Ventmaw", rank: 2, label: () => "Savage Ventmaw: add RRRGGG" },
+  thrakkus:   { nm: "Thrakkus", src: "Thrakkus the Butcher", rank: 3, label: () => "Thrakkus: double the power of each Dragon you control" },
+  goldspan:   { nm: "Goldspan", src: "Goldspan Dragon", rank: 2, label: () => "Goldspan Dragon: a Treasure" },
+  mavren:     { nm: "Mavren", src: "Ghalta and Mavren", rank: 3, label: () => "Ghalta and Mavren: a Dinosaur or Vampires" },
+  atarka:     { nm: "Atarka", src: "Atarka, World Render", rank: 3, label: it => `Atarka: ${it.label} gains double strike` },
+  utvara:     { nm: "Utvara", src: "Utvara Hellkite", rank: 2, label: () => "Utvara Hellkite: a 6/6 flying Dragon" },
+  copper:     { nm: "Copper", src: "Ancient Copper Dragon", rank: 2, label: () => "Ancient Copper Dragon: roll a d20, that many Treasures" },
+  silver:     { nm: "Silver", src: "Ancient Silver Dragon", rank: 2, label: () => "Ancient Silver Dragon: roll a d20, draw that many" },
+  gishath:    { nm: "Gishath", src: "Gishath, Sun's Avatar", rank: 4, label: it => `Gishath: reveal ${it.n}, Dinosaurs onto the battlefield` },
+  gnawbone:   { nm: "Gnawbone", src: "Old Gnawbone", rank: 2, label: it => `Old Gnawbone: ${it.n} Treasures` },
+  polyraptor: { nm: "Polyraptor", src: "Polyraptor", rank: 3, hold: true, label: () => "Polyraptor: a token copy of it" },
+  wrathful:   { nm: "Wrathful", rank: 3, label: it => `${it.name} was dealt ${it.n}: that much damage to any target` },
+  welcome:    { nm: "Welcome", src: WELCOME, rank: 6, label: it => `Welcome to . . . chapter ${"I".repeat(it.ch)}` },
+});
+const CASUAL_TRIGS = Object.keys(TRIG).filter(k => ["cDraw", "cNote", "yshtola", "papalymo", "emet", "vaultborn", "henge", "cream", "terror", "marauding", "miirym", "lathliss", "ganax", "valkas", "hoard", "sarkhan", "tempest", "pantlaza",
+  "dreadmaw", "stomper", "etali", "apex", "bronzebeak", "regisaur", "monarch", "wakening", "zacama", "stampede", "discover5", "astral", "ureni", "bowmasters", "uprising", "ring", "etaliStorm", "myriad", "sunfrill",
+  "klauth", "ventmaw", "thrakkus", "goldspan", "mavren", "atarka", "utvara", "copper", "silver", "gishath", "gnawbone", "polyraptor", "wrathful"].includes(k));
+async function anyTarget(title, n) { return chooseTarget(title, n); }
+async function landsTo(source, ok, bf, tapped, k = 1) {
+  const got = [];
+  for (let i = 0; i < k; i++) {
+    const n = await libPick(`${short(source)}: search for ${k > 1 ? `land ${i + 1} of ${k}` : "a land"}`, ok, source, true);
+    if (!n) break;
+    got.push(n);
+  }
+  shuffle(S.lib);
+  return got;
+}
+async function resolveCasualTrigger(it, src) {
+  const e = it.eff;
+  if (e === "cDraw") draw(1, it.label.split(":")[0]);
+  else if (e === "cNote") { log("note", { c: it.label }); toast(it.label + " (an opponent's board: do it by hand)."); }
+  else if (e === "yshtola") { damageEach(2); gainLife(2, "Y'shtola"); }
+  else if (e === "papalymo") { damageEach(1); gainLife(1, "Papalymo"); }
+  else if (e === "emet") {
+    const spells = [...new Set(S.gy.filter(isSpell))];
+    const n = spells.length ? await pickName("Emet-Selch: cast which instant or sorcery from your graveyard? (exiled afterwards)", spells, spells[0], "Cast it", "Emet-Selch of the Third Seat", true) : null;
+    if (n) await cast(n, "gycast", { emet: true });
+  } else if (e === "vaultborn") { gainLife(3, "Vaultborn Tyrant"); draw(1, "Vaultborn Tyrant"); }
+  else if (e === "henge") { const t = S.bf.find(q => q.uid === it.ent); if (t) t.counters = (t.counters || 0) + 1; draw(1, "The Great Henge"); }
+  else if (e === "cream") {
+    const top = S.lib.slice(0, it.n);
+    if (top.length < 2) return;
+    const n = await pickName(`Cream of the Crop: the top ${top.length}. Which one stays on top? The rest go to the bottom`, top, top[0], "Keep it on top", "Cream of the Crop", true);
+    if (!n) return;
+    S.lib.splice(0, top.length); const rest = top.filter((x, i) => i !== top.indexOf(n));
+    S.lib.unshift(n); S.lib.push(...rest);
+    log("Cream of the Crop", { top: short(n), bottom: rest.length });
+  } else if (e === "terror" || e === "valkas") {
+    const n = e === "terror" ? it.n : dragons().length;
+    if (n <= 0) return;
+    dealDamage(await anyTarget(`${e === "terror" ? "Terror of the Peaks" : short(src ? ident(src) : "Dragon")}: ${n} damage to what?`, n), n, src ? ident(src) : "Dragon");
+  } else if (e === "marauding") {
+    const t = S.bf.find(q => q.uid === it.ent);
+    if (!t) return;
+    damagePerm(t, 2, "Marauding Raptor");
+    if (hasTy(t, "Dinosaur") && src) { src.ppump = { turn: S.turn, n: ppumpOf(src) + 2 }; }
+  } else if (e === "miirym") {
+    const t = S.bf.find(q => q.uid === it.ent); if (!t) return;
+    const tok = tokenCopy(t, { nonLegend: true });
+    log("Miirym", { token: permLabel(tok) }); render(); await tokenEtb([tok], ident(t), MIIRYM);
+  } else if (e === "lathliss") makeTokens([[DRAGON, 1]], "Lathliss");
+  else if (e === "ganax") { addTreasure(1); log("Ganax", { treasures: 1 }); }
+  else if (e === "hoard") { if (src) { src.gold = (src.gold || 0) + 1; log("Dragon's Hoard", { gold: src.gold }); } }
+  else if (e === "sarkhan") {
+    if (!src) return;
+    const v = await openSheet(`Sarkhan: become a copy of ${it.name} until end of turn?`, null, [["Become a copy", "go", "primary"], ["No", null]]);
+    const t = S.bf.find(q => q.uid === it.ent);
+    if (v === "go" && t) { src.copyOf = ident(t); src.sarkTurn = S.turn; log("Sarkhan", { copy: short(ident(t)) }); }
+  } else if (e === "tempest") { const t = S.bf.find(q => q.uid === it.ent); if (t) t.hasteTurn = S.turn; }
+  else if (e === "pantlaza") { if (S.pantlazaKey === turnKey()) return; S.pantlazaKey = turnKey(); await discover(it.n, PANTLAZA); }
+  else if (e === "dreadmaw") draw(S.bf.filter(q => q !== src && isCreatureP(q) && hasTy(q, "Dinosaur")).length, "Earthshaker Dreadmaw");
+  else if (e === "stomper") { const n = await libPick("Topiary Stomper: a basic land onto the battlefield tapped", isBasic, "Topiary Stomper"); if (n) enterLand(n, { tapped: true }); }
+  else if (e === "etali") {
+    const mine = []; let hit = null;
+    while (S.lib.length) { const x = S.lib.shift(); if (!isLandCard(x)) { hit = x; break; } mine.push(x); }
+    for (const x of mine) S.ex.push({ n: x });
+    const cards = hit ? [{ n: hit }] : [];
+    for (const i of aliveOpps()) { let x = oppTop(i), g = 0; while (x && isLandCard(x) && g++ < 30) x = oppTop(i); if (x) { cards.push({ n: x, owner: i }); S.opp[i].lib = Math.max(0, S.opp[i].lib - 1); } }
+    log("Etali", { exiled: cards.map(x => short(x.n) + (x.owner != null ? ` (opponent ${x.owner + 1})` : "")) });
+    await castFreeFrom(cards, ETALI);
+  } else if (e === "apex" || e === "bronzebeak") { log("note", { c: TRIG[e].label(it) }); toast(TRIG[e].label(it) + ": opponents' boards aren't tracked, do it by hand."); }
+  else if (e === "regisaur") makeTokens([[T_("dino33"), 1]], "Regisaur Alpha");
+  else if (e === "monarch") { S.monarch = true; log("monarch", { note: "you draw at your end step" }); }
+  else if (e === "wakening") {
+    if (!src || src.castFrom !== "hand") { log("Wakening Sun's Avatar", { note: "not cast from your hand: nothing happens" }); return; }
+    for (const q of S.bf.filter(q => isCreatureP(q) && !hasTy(q, "Dinosaur"))) leaveBf(q, "die", "Wakening Sun's Avatar");
+    log("Wakening Sun's Avatar", { note: "destroyed all non-Dinosaur creatures (opponents' too)" });
+  } else if (e === "zacama") { if (src && src.castFrom) { S.bf.filter(isLandP).forEach(q => { q.tapped = false; }); log("Zacama", { note: "untapped all your lands" }); } }
+  else if (e === "stampede") {
+    const crs = S.hand.filter(n => cardTypes(n).includes("creature"));
+    const idx = crs.length ? await multiPick("Ghalta: put any number of creature cards from your hand onto the battlefield", crs, crs.length, crs.map((n, i) => i), false, "Ghalta, Stampede Tyrant", "Put them in") : [];
+    const ns = (idx || []).map(i => crs[i]);
+    for (const n of ns) S.hand.splice(S.hand.indexOf(n), 1);
+    for (const n of ns) await enterBf(n);
+  } else if (e === "discover5") await discover(5, "Trumpeting Carnosaur");
+  else if (e === "astral") {
+    const perms = S.bf.filter(q => !isCreatureP(q) && !isLandP(q));
+    const t = perms.length ? await pickPerm("Astral Dragon: two copies of which noncreature permanent? (3/3 flying Dragons)", perms, "Copy it", "An opponent's permanent", "Astral Dragon") : "opp";
+    if (t === "opp") { const n = await nameOppPermanent("Astral Dragon", "permanent"); if (n) for (let k = 0; k < 2 * tokenMult(); k++) { const tok = { uid: S.nextId++, name: n, copyOf: n, token: true, tapped: false, etbTurn: S.turn, setPT: [3, 3], anim: "Dragon" }; S.bf.push(tok); noteEnter(tok); } return; }
+    if (!t) return;
+    for (let k = 0; k < 2; k++) tokenCopy(t, { setPT: [3, 3], anim: "Dragon" });
+    log("Astral Dragon", { copies: 2, of: permLabel(t) });
+  } else if (e === "ureni") {
+    const top = S.lib.splice(0, 8);
+    const ok = top.filter(n => cardTypes(n).includes("creature") && cardTy(n, "Dragon"));
+    const n = ok.length ? await pickName(`Ureni: the top eight are ${top.map(short).join(", ")}. Put a Dragon creature onto the battlefield?`, ok, ok[0], "Put it in", "Ureni of the Unwritten", true) : null;
+    S.lib.push(...shuffle(top.filter((x, i) => i !== top.indexOf(n))));
+    log("Ureni", { saw: top.length, put: n ? short(n) : "nothing" });
+    if (n) await enterBf(n);
+  } else if (e === "bowmasters") { dealDamage(await anyTarget("Orcish Bowmasters: 1 damage to what?", 1), 1, "Orcish Bowmasters"); amass(1); }
+  else if (e === "uprising") { if (S.bf.some(q => isCreatureP(q) && power(q) >= 4)) draw(1, "Garruk's Uprising"); }
+  else if (e === "ring") { if (src && src.castFrom) { S.protectedUntil = S.turn + 1; log("The One Ring", { note: "protection from everything until your next turn" }); } }
+  else if (e === "etaliStorm") {
+    const cards = [];
+    const mine = S.lib.shift(); if (mine) cards.push({ n: mine });
+    for (const i of aliveOpps()) { const x = oppTop(i); if (x) { cards.push({ n: x, owner: i }); S.opp[i].lib = Math.max(0, S.opp[i].lib - 1); } }
+    log("Etali, Primal Storm", { exiled: cards.map(x => short(x.n) + (x.owner != null ? ` (opponent ${x.owner + 1})` : "")) });
+    await castFreeFrom(cards, "Etali, Primal Storm");
+  } else if (e === "myriad") {
+    if (!src) return;
+    const others = aliveOpps().filter(i => i !== (S.combat || {}).opp);
+    S.combat.myriad = S.combat.myriad || [];
+    for (const i of others) { const tok = tokenCopy(src, { tapped: true, attacking: i }); S.combat.myriad.push(tok.uid); }
+    log("myriad", { tokens: others.length, note: "each attacks another opponent; exiled at end of combat" });
+  } else if (e === "sunfrill") {
+    const dinos = S.bf.filter(q => q !== src && isCreatureP(q) && hasTy(q, "Dinosaur"));
+    const t = dinos.length && src ? await pickPerm("Sunfrill Imitator: become a copy of which Dinosaur? (keeps its name and this ability)", dinos, "Copy it", null, "Sunfrill Imitator", false, true) : null;
+    if (t && t !== "opp") { src.copyOf = ident(t); log("Sunfrill Imitator", { copy: short(ident(t)) }); }
+  } else if (e === "klauth") { const x = (S.combat.attackers || []).map(u => S.bf.find(q => q.uid === u)).filter(Boolean).reduce((a, q) => a + Math.max(0, power(q)), 0); addMana("A", x); log("Klauth", { mana: x, note: "only for spells; it stays until end of turn" }); }
+  else if (e === "ventmaw") { addMana("R", 3); addMana("G", 3); log("Savage Ventmaw", { mana: "RRRGGG" }); }
+  else if (e === "thrakkus") { for (const q of dragons()) q.ppump = { turn: S.turn, n: ppumpOf(q) + Math.max(0, power(q)) }; log("Thrakkus", { note: "Dragons' power doubled" }); }
+  else if (e === "goldspan") { addTreasure(1); log("Goldspan Dragon", { treasures: 1 }); }
+  else if (e === "mavren") {
+    const others = (S.combat.attackers || []).map(u => S.bf.find(q => q.uid === u)).filter(q => q && q !== src);
+    const big = Math.max(0, ...others.map(power));
+    pendingArt = "Ghalta and Mavren";
+    const v = await openSheet("Ghalta and Mavren: choose one", null, [[`A tapped and attacking ${big}/${big} Dinosaur with trample`, "dino", "primary"], [`${others.length} 1/1 Vampires with lifelink`, "vamp"]]) || "dino";
+    if (v === "dino" && big > 0) { const t = makeTokens([[T_("dinoX"), 1]], "Ghalta and Mavren", { tapped: true, setPT: [big, big] }); S.combat.attackers.push(...t.map(q => q.uid)); }
+    else if (v === "vamp" && others.length) makeTokens([[T_("vampire"), others.length]], "Ghalta and Mavren");
+  } else if (e === "atarka") { S.combat.ds = [...(S.combat.ds || []), it.target]; }
+  else if (e === "utvara") makeTokens([[T_("dragon66"), 1]], "Utvara Hellkite");
+  else if (e === "copper") { const r = 1 + Math.floor(rnd() * 20); addTreasure(r); log("Ancient Copper Dragon", { d20: r, treasures: r }); toast(`Rolled ${r}: ${r} Treasures.`, "win"); }
+  else if (e === "silver") { const r = 1 + Math.floor(rnd() * 20); S.noMaxHand = true; log("Ancient Silver Dragon", { d20: r }); draw(r, "Ancient Silver Dragon"); }
+  else if (e === "gishath") {
+    const top = S.lib.splice(0, it.n);
+    const ok = top.filter(n => cardTypes(n).includes("creature") && cardTy(n, "Dinosaur"));
+    const idx = ok.length ? await multiPick(`Gishath: revealed ${top.length}. Put any number of Dinosaurs onto the battlefield`, ok, ok.length, ok.map((n, i) => i), false, "Gishath, Sun's Avatar", "Put them in") : [];
+    const put = (idx || []).map(i => ok[i]), rest = [...top];
+    for (const n of put) rest.splice(rest.indexOf(n), 1);
+    S.lib.push(...shuffle(rest));
+    log("Gishath", { revealed: top.length, put: put.map(short) });
+    for (const n of put) await enterBf(n);
+  } else if (e === "gnawbone") { addTreasure(it.n); log("Old Gnawbone", { treasures: it.n }); }
+  else if (e === "polyraptor") {
+    const t = S.bf.find(q => q.uid === it.ent) || null;
+    const tok = t ? tokenCopy(t) : (() => { const x = { uid: S.nextId++, name: "Polyraptor", copyOf: "Polyraptor", token: true, tapped: false, etbTurn: S.turn }; S.bf.push(x); noteEnter(x); return x; })();
+    log("Polyraptor", { token: permLabel(tok) });
+    if (on("Marauding Raptor").length) toast("Polyraptor and Marauding Raptor loop: each new token is dealt 2 and copies itself. Use Start loop to record it, or mark it infinite.", "win");
+  } else if (e === "wrathful") dealDamage(await anyTarget(`${it.name} was dealt ${it.n}: deal ${it.n} to what? (not a Dinosaur or Dragon)`, it.n), it.n, "Wrathful");
+}
+async function welcomeChapter(it, p) {
+  if (it.ch === 1) log("Welcome to . . .", { chapter: "I", note: "an opponent's noncreature artifact becomes a 0/4 Wall (by hand)" });
+  else if (it.ch === 2) makeTokens([[T_("dino33"), 1]], "Welcome to . . .", { hasteTurn: S.turn });
+  else if (p && S.bf.includes(p)) {
+    const np = { uid: S.nextId++, name: WELCOME, tapped: false, flipped: true, etbTurn: S.turn };
+    S.bf.splice(S.bf.indexOf(p), 1, np);
+    log("transform", { c: "Welcome to . . .", to: "Jurassic Park", note: "Walls destroyed" });
+    toast("Jurassic Park: Dinosaur cards in your graveyard have escape; {T} adds G for each Dinosaur.", "win");
+    noteEnter(np);
+  }
+}
+/* ---- activated abilities on the battlefield */
+const CASUAL_ACTS = ["cRing", "cCitadel", "cCitadelSac", "cPapalymo", "cVito", "cTeferi1", "cTeferi3", "cZacR", "cZacG", "cZacW", "cManual", "cSkull", "cPassage", "cMosswort", "cOtepec",
+  "cLathliss", "cScourge", "cHoard", "cHaven", "cMaelstrom", "cEtali", "cKorlessa", "cKambal", "cTalion", "cOppDrew", "cBronze"];
+function casualButtons(p, btns) {
+  if (p.frog || p.faceDown) return;
+  const id = ident(p), free = !p.tapped, ready = free && (!sick(p) || elixirOn() || !isCreatureP(p));
+  const pw = (l, v) => { if (p.pwTurn !== S.turn) btns.unshift([l, v]); };
+  if (id === "The One Ring" && free) btns.unshift([`{T}: a burden counter, then draw ${(p.burden || 0) + 1}`, "cRing", "primary"]);
+  if (id === "Bolas's Citadel" || (id === "Korlessa, Scale Singer" && S.lib[0] && cardTy(S.lib[0], "Dragon"))) {
+    const top = S.lib[0];
+    if (top) btns.unshift([id === "Korlessa, Scale Singer" ? `Cast ${short(top)} from the top of your library` : isLandCard(top) ? `Play ${short(top)} from the top of your library` : `Cast ${short(top)} from the top for ${(C[top] || {}).mv || 0} life`, id === "Korlessa, Scale Singer" ? "cKorlessa" : "cCitadel", "primary"]);
+    if (id === "Bolas's Citadel" && free) btns.push(["{T}, sacrifice ten nonland permanents: each opponent loses 10", "cCitadelSac"]);
+  }
+  if (id === "Papalymo Totolymo" && ready) btns.push(["{4}, {T}, sacrifice: each opponent who lost life sacrifices their biggest creature", "cPapalymo"]);
+  if (id === "Vito, Thorn of the Dusk Rose") btns.push(["{3}{B}{B}: creatures you control gain lifelink until end of turn", "cVito"]);
+  if (id === "Teferi, Time Raveler" && isPW(p)) { pw("−3: return an artifact, creature or enchantment, draw a card", "cTeferi3"); pw("+1: sorceries have flash until your next turn", "cTeferi1"); }
+  if (id === "Zacama, Primal Calamity") btns.push(["{2}{R}: 3 damage to target creature", "cZacR"], ["{2}{G}: destroy target artifact or enchantment", "cZacG"], ["{2}{W}: gain 3 life", "cZacW"]);
+  if (id === "Monster Manual // Zoological Study" && free) btns.unshift(["{1}{G}, {T}: put a creature card from your hand onto the battlefield", "cManual", "primary"]);
+  if (id === "The Skullspore Nexus" && free) btns.push(["{2}, {T}: double a creature's power until end of turn", "cSkull"]);
+  if (id === "Rogue's Passage" && free) btns.push(["{4}, {T}: target creature can't be blocked this turn", "cPassage"]);
+  if (id === "Mosswort Bridge" && free && p.hidden) btns.push([`{G}, {T}: play ${short(p.hidden)} free (total power ${totalPower()}/10)`, "cMosswort"]);
+  if (id === "Otepec Huntmaster" && ready) btns.push(["{T}: target Dinosaur gains haste", "cOtepec"]);
+  if (id === "Lathliss, Dragon Queen") btns.push(["{1}{R}: Dragons you control get +1/+0", "cLathliss"]);
+  if (id === "Scourge of Valkas") btns.push(["{R}: +1/+0 until end of turn", "cScourge"]);
+  if (id === "Dragon's Hoard" && free && p.gold) btns.unshift([`{T}, remove a gold counter (${p.gold}): draw a card`, "cHoard"]);
+  if (id === "Haven of the Spirit Dragon" && free) btns.push(["{2}, {T}, sacrifice: return a Dragon card from your graveyard", "cHaven"]);
+  if (id === "Maelstrom of the Spirit Dragon" && free) btns.push(["{4}, {T}, sacrifice: search for a Dragon card", "cMaelstrom"]);
+  if (id === ETALI && !backUp(p)) btns.push(["{9}{G/P}: transform Etali (sorcery speed)", "cEtali"]);
+  if (id === "Kambal, Consul of Allocation") btns.unshift(["An opponent cast a noncreature spell: they lose 2, you gain 2", "cKambal", "primary"]);
+  if (id === "Talion, the Kindly Lord") btns.unshift([`An opponent cast a spell with ${p.number || "the chosen number"}: they lose 2, you draw`, "cTalion", "primary"]);
+  if (["Sheoldred, the Apocalypse", "Orcish Bowmasters"].includes(id)) btns.unshift([`Opponent ${S.target + 1} drew a card${id === "Orcish Bowmasters" ? " (not their first in the draw step)" : ""}`, "cOppDrew", "primary"]);
+  if (id === "Bronzebeak Foragers") btns.push(["{X}{W}: a card it exiled to its owner's graveyard, gain X life", "cBronze"]);
+}
+async function casualPermAct(p, v) {
+  const uid = p.uid, name = ident(p), me = () => S.bf.find(x => x.uid === uid);
+  const payFor = (cost, tap) => {
+    if (tap) p.tapped = true;
+    const pay = autoPay(cost, false);
+    if (!pay.ok) { const q = me(); if (q && tap) q.tapped = false; toast(`${short(name)} needs ${costText(cost)}.`, "bad"); return null; }
+    if (pay.tapped.length) log("pay", { c: short(name), tapped: pay.tapped });
+    return pay;
+  };
+  if (v === "cRing") { p.tapped = true; p.burden = (p.burden || 0) + 1; await pushAbility("abKdDraw", { name, n: p.burden }); }
+  else if (v === "cCitadel") {
+    const top = S.lib[0]; if (!top) return false;
+    if (isLandCard(top)) { S.lib.shift(); S.landDrop = true; S.landsPlayed = (S.landsPlayed || 0) + 1; const l = enterLand(top, { shock: await shockAsk(top) }); await etb(l); log("land", { c: short(top), from: "library (Bolas's Citadel)" }); await settle(); }
+    else { const mv = (C[top] || {}).mv || 0; S.lib.shift(); S.ex.push({ n: top, play: true, until: S.turn }); S.life -= mv; log("Bolas's Citadel", { cast: short(top), life: -mv }); await cast(top, "exile", { free: true, alt: `${mv} life (Bolas's Citadel)`, noSnap: true }); }
+  } else if (v === "cKorlessa") { const top = S.lib.shift(); S.ex.push({ n: top, play: true, until: S.turn }); if (!(await cast(top, "exile", { noSnap: true }))) { const e = S.ex.find(x => x.n === top && x.play); if (e) S.ex.splice(S.ex.indexOf(e), 1); S.lib.unshift(top); return false; } }
+  else if (v === "cCitadelSac") {
+    const perms = S.bf.filter(q => q !== p && !isLandP(q));
+    if (perms.length + 1 < 10) { toast(`Bolas's Citadel needs ten nonland permanents to sacrifice (you have ${perms.length + 1}).`, "warn"); return false; }
+    const idx = await multiPick("Bolas's Citadel: sacrifice nine others (Citadel is the tenth)", perms.map(permLabel), 9, perms.map((q, i) => i).slice(0, 9), true, p.name, "Sacrifice them");
+    if (!idx) return false;
+    for (const i of idx) leaveBf(perms[i], "die", "Bolas's Citadel");
+    leaveBf(me(), "die", "Bolas's Citadel");
+    damageEach(10); log("Bolas's Citadel", { note: "each opponent loses 10" });
+  } else if (v === "cPapalymo") { if (!payFor({ g: 4 }, true)) return false; leaveBf(me(), "die", "Papalymo"); log("Papalymo", { note: "each opponent who lost life this turn sacrifices their biggest creature" }); }
+  else if (v === "cVito") { if (!payFor({ g: 3, B: 2 }, false)) return false; S.lifelinkTurn = S.turn; log("Vito", { note: "your creatures have lifelink this turn" }); }
+  else if (v === "cTeferi1" || v === "cTeferi3") {
+    if (S.stack.length) { toast("Loyalty abilities are sorcery speed.", "warn"); return false; }
+    const d = v === "cTeferi1" ? 1 : -3;
+    if ((p.loyalty || 0) + d < 0) { toast("Not enough loyalty.", "bad"); return false; }
+    p.loyalty += d; p.pwTurn = S.turn;
+    if (v === "cTeferi1") { S.flashTurn = S.turn; log("Teferi +1", { loyalty: p.loyalty, note: "sorceries have flash" }); }
+    else {
+      const t = await pickPerm("Teferi −3: return up to one artifact, creature or enchantment to its owner's hand", S.bf.filter(q => q !== p && (isArtifactP(q) || isCreatureP(q) || cardTypes(ident(q)).includes("enchantment"))), "Return mine", "An opponent's", p.name, true, true);
+      if (t && t !== "opp") leaveBf(t, "hand", "Teferi"); draw(1, "Teferi");
+      log("Teferi −3", { loyalty: p.loyalty, returned: t === "opp" ? "an opponent's permanent" : t ? permLabel(t) : "nothing" });
+    }
+    if (p.loyalty <= 0) leaveBf(p, "die", "no loyalty");
+  } else if (v === "cZacR") { if (!payFor({ g: 2, R: 1 }, false)) return false; const t = await chooseCreature("Zacama, Primal Calamity", "creature"); if (t.kind === "perm") damagePerm(S.bf.find(q => q.uid === t.uid), 3, "Zacama"); else log("Zacama", { note: "3 damage to an opponent's creature" }); }
+  else if (v === "cZacG") { if (!payFor({ g: 2, G: 1 }, false)) return false; log("Zacama", { note: "destroyed an artifact or enchantment" }); }
+  else if (v === "cZacW") { if (!payFor({ g: 2, W: 1 }, false)) return false; gainLife(3, "Zacama"); }
+  else if (v === "cManual") {
+    const crs = S.hand.filter(n => cardTypes(n).includes("creature"));
+    if (!crs.length) { toast("No creature card in your hand.", "warn"); return false; }
+    const n = await pickName("Monster Manual: put which creature card onto the battlefield?", crs, crs[0], "Put it in", p.name);
+    if (!n) return false;
+    if (!payFor({ g: 1, G: 1 }, true)) return false;
+    S.hand.splice(S.hand.indexOf(n), 1); await enterBf(n);
+  } else if (v === "cSkull") { const t = await pickPerm("The Skullspore Nexus: double which creature's power?", S.bf.filter(isCreatureP), "Double it", null, p.name); if (!t || t === "opp") return false; if (!payFor({ g: 2 }, true)) return false; t.ppump = { turn: S.turn, n: ppumpOf(t) + Math.max(0, power(t)) }; log("Skullspore Nexus", { doubled: permLabel(t), power: power(t) }); }
+  else if (v === "cPassage") { if (!payFor({ g: 4 }, true)) return false; log("Rogue's Passage", { note: "a creature can't be blocked this turn" }); }
+  else if (v === "cMosswort") {
+    if (totalPower() < 10) { toast(`Your creatures' total power is ${totalPower()}: Mosswort Bridge needs 10.`, "warn"); return false; }
+    if (!payFor({ g: 0, G: 1 }, true)) return false;
+    const hid = p.hidden, e = S.ex.find(x => x.n === hid && x.hidden); if (e) S.ex.splice(S.ex.indexOf(e), 1); p.hidden = null;
+    if (isLandCard(hid)) { enterLand(hid); log("land", { c: short(hid), from: "Mosswort Bridge" }); }
+    else { S.ex.push({ n: hid, play: true, until: S.turn }); await cast(hid, "exile", { free: true, alt: "Mosswort Bridge", noSnap: true }); }
+  } else if (v === "cOtepec") { const t = await pickPerm("Otepec Huntmaster: which Dinosaur gains haste?", S.bf.filter(q => isCreatureP(q) && hasTy(q, "Dinosaur")), "Give it haste", null, p.name); if (!t || t === "opp") return false; p.tapped = true; t.hasteTurn = S.turn; log("Otepec Huntmaster", { haste: permLabel(t) }); }
+  else if (v === "cLathliss") { if (!payFor({ g: 1, R: 1 }, false)) return false; for (const q of dragons()) q.ppump = { turn: S.turn, n: ppumpOf(q) + 1 }; log("Lathliss", { note: "Dragons +1/+0" }); }
+  else if (v === "cScourge") { if (!payFor({ g: 0, R: 1 }, false)) return false; p.ppump = { turn: S.turn, n: ppumpOf(p) + 1 }; }
+  else if (v === "cHoard") { p.tapped = true; p.gold--; draw(1, "Dragon's Hoard"); }
+  else if (v === "cHaven" || v === "cMaelstrom") {
+    if (!payFor({ g: v === "cHaven" ? 2 : 4 }, true)) return false;
+    leaveBf(me(), "die", short(name));
+    if (v === "cHaven") { const ds = [...new Set(S.gy.filter(n => cardTy(n, "Dragon")))]; const n = ds.length ? await pickName("Haven: return which Dragon card?", ds, ds[0], "Return it", name) : null; if (n) { S.gy.splice(S.gy.indexOf(n), 1); S.hand.push(n); } log("Haven of the Spirit Dragon", { returned: n ? short(n) : "nothing" }); }
+    else { const n = await libPick("Maelstrom: search for a Dragon card", x => cardTy(x, "Dragon"), name, false); if (n) S.hand.push(n); log("Maelstrom of the Spirit Dragon", { found: n ? short(n) : "nothing" }); }
+  } else if (v === "cEtali") { if (S.stack.length) { toast("Sorcery speed: resolve the stack first.", "warn"); return false; } if (!payFor(parseCost("9{G/P}"), false)) return false; p.flipped = true; log("transform", { c: "Etali", to: "Etali, Primal Sickness" }); }
+  else if (v === "cKambal") { oppLoses(S.target, 2, "Kambal"); gainLife(2, "Kambal"); }
+  else if (v === "cTalion") { oppLoses(S.target, 2, "Talion"); draw(1, "Talion"); }
+  else if (v === "cOppDrew") { const o = S.opp[S.target]; if (o.lib > 0) { o.lib--; o.hand++; } oppDrew2(S.target, 1, name === "Orcish Bowmasters"); log("opponent drew", { opp: S.target + 1, c: short(name) }); }
+  else if (v === "cBronze") log("Bronzebeak Foragers", { note: "a card it exiled went to its owner's graveyard; gain X life by hand" });
+  else return false;
+  return true;
+}
+/* ---- hand: Zoological Study, Trumpeting Carnosaur */
+const CASUAL_HAND = ["cAdventure", "cCarnosaur"];
+function casualHandButtons(name) {
+  const c = C[name] || {}, out = [];
+  if (c.adventure) out.push([`Cast ${c.adventure.n} (adventure) {${c.adventure.c}}`, "cAdventure"]);
+  if (name === "Trumpeting Carnosaur") out.push(["{2}{R}, discard it: 3 damage to target creature or planeswalker", "cCarnosaur"]);
+  return out;
+}
+async function casualHandAct(name, v) {
+  if (v === "cAdventure") return !!(await cast(name, "hand", { cost: C[name].adventure.c, alt: "adventure", adventure: true, noSnap: true }));
+  if (v === "cCarnosaur") {
+    const pay = autoPay({ g: 2, R: 1 }, false); if (!pay.ok) { toast("That costs {2}{R}.", "bad"); return false; }
+    S.hand.splice(S.hand.indexOf(name), 1); toGy(name);
+    const t = await chooseCreature(name, "creature");
+    if (t.kind === "perm") damagePerm(S.bf.find(q => q.uid === t.uid), 3, name); else log("Trumpeting Carnosaur", { note: "3 damage to an opponent's creature or planeswalker" });
+    return true;
+  }
+  return false;
+}
+async function resolveAdventure(it) {
+  log("resolve", { c: C[it.name].adventure.n });
+  const top = S.lib.splice(0, 5); toGy(...top);
+  const crs = top.filter(n => cardTypes(n).includes("creature"));
+  const n = crs.length ? await pickName(`Zoological Study: milled ${top.map(short).join(", ")}. Return a creature card to your hand`, crs, crs[0], "Return it", it.name) : null;
+  if (n) { S.gy.splice(S.gy.lastIndexOf(n), 1); S.hand.push(n); }
+  S.ex.push({ n: it.name, play: true, until: 99999, adventure: true });
+  log("Zoological Study", { milled: top.map(short), returned: n ? short(n) : "nothing", note: "Monster Manual waits in exile: cast it from there" });
+}
+/* ---- spells */
+const CASUAL_SPELLS = ["Anguished Unmaking", "Deadly Rollick", "Dismember", "Flawless Maneuver", "Swords to Plowshares", "Path to Exile", "Teferi's Protection", "Void Rend", "Vindicate",
+  "Exsanguinate", "Farewell", "Risky Shortcut", "Akroma's Will", "Ephemerate", "Generous Gift", "Beast Within", "Heroic Intervention", "Blasphemous Act", "Cultivate", "Kodama's Reach", "Farseek",
+  "Finale of Devastation", "Nature's Lore", "Three Visits", "Rampant Growth", "Savage Order"];
+async function casualSpell(name, it) {
+  const tgt = it.target && it.target.kind === "perm" ? S.bf.find(q => q.uid === it.target.uid) : null;
+  if (it.target && it.target.kind === "perm" && !tgt) { log("fizzle", { c: short(name), note: `${it.target.label} is gone` }); return; }
+  const anyPerm = async (title, ok = () => true) => { const t = await pickPerm(title, S.bf.filter(ok), "Mine", "An opponent's", name, true); return t; };
+  if (["Anguished Unmaking", "Void Rend", "Vindicate", "Generous Gift", "Beast Within"].includes(name)) {
+    const nonland = name === "Anguished Unmaking" || name === "Void Rend";
+    const t = await anyPerm(`${short(name)}: ${name === "Anguished Unmaking" ? "exile" : "destroy"} which ${nonland ? "nonland " : ""}permanent?`, q => !nonland || !isLandP(q));
+    if (t && t !== "opp") leaveBf(t, name === "Anguished Unmaking" ? "exile" : "die", name);
+    if (name === "Anguished Unmaking") S.life -= 3;
+    const tok = name === "Generous Gift" ? T_("elephant") : name === "Beast Within" ? T_("beast") : null;
+    if (tok && t && t !== "opp") makeTokens([[tok, 1]], name);
+    log(short(name), { hit: t === "opp" ? "an opponent's permanent" + (tok ? "; they get a 3/3" : "") : t ? permLabel(t) : "nothing", life: name === "Anguished Unmaking" ? -3 : undefined });
+  } else if (["Deadly Rollick", "Swords to Plowshares", "Path to Exile", "Dismember"].includes(name)) {
+    if (!tgt) { log(short(name), { note: name === "Swords to Plowshares" ? "exiled an opponent's creature; they gain life equal to its power" : name === "Path to Exile" ? "exiled an opponent's creature; they may fetch a basic land tapped" : name === "Dismember" ? "an opponent's creature gets −5/−5" : "exiled an opponent's creature" }); return; }
+    if (name === "Dismember") { pump(tgt, -5); checkDeaths(); log("Dismember", { c: permLabel(tgt), note: "−5/−5" }); return; }
+    const pw = power(tgt); leaveBf(tgt, "exile", name);
+    if (name === "Swords to Plowshares") gainLife(Math.max(0, pw), "Swords to Plowshares");
+    if (name === "Path to Exile") { const b = await libPick("Path to Exile: a basic land onto the battlefield tapped?", isBasic, name); if (b) enterLand(b, { tapped: true }); }
+  } else if (name === "Flawless Maneuver" || name === "Heroic Intervention") log(short(name), { note: name === "Flawless Maneuver" ? "your creatures are indestructible this turn" : "your permanents have hexproof and indestructible this turn" });
+  else if (name === "Akroma's Will") {
+    const v = await openSheet("Akroma's Will: choose one (both if you control a commander)", null, [["Flying, vigilance, double strike", "a", "primary"], ["Lifelink, indestructible, protection", "b"], ...(commanderOut() ? [["Both", "ab"]] : [])]) || "a";
+    if (v.includes("a")) S.dsTurn = S.turn;
+    if (v.includes("b")) S.lifelinkTurn = S.turn;
+    log("Akroma's Will", { modes: v });
+  } else if (name === "Teferi's Protection") {
+    S.phased = [...(S.phased || []), ...S.bf]; S.bf = []; S.protectedUntil = S.turn + 1;
+    log("Teferi's Protection", { note: "your life can't change, protection from everything, your permanents phased out until your next turn" });
+  } else if (name === "Exsanguinate") {
+    const x = it.x || 0, opps = aliveOpps(); let lost = 0;
+    for (const i of opps) { const before = S.opp[i].life; oppLoses(i, x, name); lost += before - S.opp[i].life; }
+    gainLife(lost, "Exsanguinate");
+  } else if (name === "Farewell") {
+    const box = document.createElement("div"); box.className = "form";
+    box.innerHTML = [["fwA", "Exile all artifacts"], ["fwC", "Exile all creatures"], ["fwE", "Exile all enchantments"], ["fwG", "Exile all graveyards"]].map(([id, l]) => `<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="${id}" ${id === "fwC" ? "checked" : ""}> ${l}</label>`).join("");
+    pendingArt = name; await openSheet("Farewell: choose one or more", box, [["Exile them", "go", "primary"]]);
+    const ck = id => !!($(id) && $(id).checked);
+    for (const q of [...S.bf]) if ((ck("fwA") && isArtifactP(q)) || (ck("fwC") && isCreatureP(q)) || (ck("fwE") && cardTypes(ident(q)).includes("enchantment"))) leaveBf(q, "exile", "Farewell");
+    if (ck("fwG")) { S.ex.push(...S.gy.map(n => ({ n }))); S.gy = []; }
+    log("Farewell", { note: "opponents' matching permanents exiled too" });
+  } else if (name === "Risky Shortcut") { S.life -= 2; for (const i of aliveOpps()) oppLoses(i, 2, name); }
+  else if (name === "Ephemerate") { if (tgt) await flicker(tgt, name); else log("Ephemerate", { note: "no creature of yours" }); }
+  else if (name === "Blasphemous Act") { for (const q of S.bf.filter(isCreatureP)) if (S.bf.includes(q)) damagePerm(q, 13, name); log("Blasphemous Act", { note: "13 damage to each creature (opponents' too)" }); }
+  else if (name === "Cultivate" || name === "Kodama's Reach") {
+    const got = await landsTo(name, isBasic, true, true, 2);
+    if (got[0]) enterLand(got[0], { tapped: true });
+    if (got[1]) S.hand.push(got[1]);
+    log(short(name), { battlefield: got[0] ? short(got[0]) : "nothing", hand: got[1] ? short(got[1]) : "nothing" });
+  } else if (name === "Farseek" || name === "Rampant Growth" || name === "Nature's Lore" || name === "Three Visits") {
+    const ok = name === "Farseek" ? (n => [...landTypes(n)].some(t => "PISM".includes(t))) : name === "Rampant Growth" ? isBasic : (n => landTypes(n).includes("F"));
+    const n = (await landsTo(name, ok, true, name !== "Nature's Lore" && name !== "Three Visits"))[0];
+    if (n) enterLand(n, { tapped: name === "Farseek" || name === "Rampant Growth" });
+    log(short(name), { found: n ? short(n) : "nothing" });
+  } else if (name === "Finale of Devastation") {
+    const x = it.x || 0;
+    const pool = [...new Set([...S.lib, ...S.gy].filter(n => cardTypes(n).includes("creature") && ((C[n] || {}).mv || 0) <= x))].sort();
+    const n = pool.length ? await pickName(`Finale of Devastation: a creature with mana value ${x} or less from your library or graveyard`, pool, pool[0], "Put it in", name, true) : null;
+    if (n) { if (S.lib.includes(n)) { S.lib.splice(S.lib.indexOf(n), 1); shuffle(S.lib); } else S.gy.splice(S.gy.lastIndexOf(n), 1); await enterBf(n); }
+    if (x >= 10) { for (const q of S.bf.filter(isCreatureP)) { pump(q, x); q.hasteTurn = S.turn; } log("Finale of Devastation", { note: `creatures get +${x}/+${x} and haste` }); }
+  } else if (name === "Savage Order") {
+    const n = await libPick("Savage Order: a Dinosaur creature card onto the battlefield", x => cardTypes(x).includes("creature") && cardTy(x, "Dinosaur"), name, false);
+    if (n) { await enterBf(n); log("Savage Order", { found: short(n), note: "indestructible until your next turn" }); }
+  }
+}
+/* after the simulated opponents' turns: their extra draws and the spells they cast */
+function casualAfterSim(sim) {
+  if (!sim) return;
+  for (const o of sim.opps) {
+    const extra = Math.max(0, o.draws - 1) + sim.opps.filter(x => x.offTurn.includes(o.i)).length;
+    if (extra) oppDrew2(o.i, extra, true);
+    const nonc = o.spells.filter(k => k === "noncreature").length;
+    for (const p of on("Kambal, Consul of Allocation")) for (let k = 0; k < nonc; k++) { oppLoses(o.i, 2, "Kambal"); gainLife(2, "Kambal"); }
+    for (const p of on("Talion, the Kindly Lord")) for (const sp of o.spells) if (rnd() < 1 / 6) { oppLoses(o.i, 2, "Talion"); draw(1, "Talion"); }
+  }
+}
+function jurassic() { return S.bf.some(q => ident(q) === WELCOME && backUp(q)); }
 /* ------------------------------------------------------------------ modal helpers */
 let sheetResolve = null;
 function openSheet(title, body, buttons) {
@@ -4283,6 +5052,7 @@ async function tutor(source) {
   const c = C[source] || {}, toTop = source === "Mystical Tutor" || c.to === "top";
   let ok = n => true, what = "";
   if (source === "Mystical Tutor") ok = isSpell;
+  if (c.tutorType) ok = n => cardTypes(n).some(t => c.tutorType.includes(t));
   if (source === "Demonic Counsel" && !delirium()) { ok = n => ((C[n] || {}).ty || []).includes("Demon"); what = " for a Demon (no delirium)"; }
   if (c.life) S.life -= c.life;
   const pool = S.lib.filter(ok).sort((a, b) => short(a).localeCompare(short(b)));
@@ -4331,7 +5101,7 @@ async function handMenu(name) {
   const btns = [];
   if (c.k === "land") btns.push(["Play land", "land", "primary"]);
   else if (!c.noCast) btns.push(...payButtons(name));
-  btns.push(...kodamaHandButtons(name), ...troiHandButtons(name));
+  btns.push(...kodamaHandButtons(name), ...troiHandButtons(name), ...casualHandButtons(name));
   if (c.mdfc) btns.push(["Play as land", "mdfcland"]);
   if (isSpell(name)) btns.push(["Cast repeatedly…", "repeat"]);
   if (name === "Step Through") btns.push(["Wizardcycle {2}", "cycle"]);
@@ -4347,6 +5117,7 @@ async function handMenu(name) {
   snapshotUndo();
   if (KODAMA_HAND.includes(v)) { if (!(await kodamaHandAct(name, v))) dropSnapshot(); render(); saveLocal(); return; }
   if (TROI_HAND.includes(v)) { if (!(await troiHandAct(name, v))) dropSnapshot(); render(); saveLocal(); return; }
+  if (CASUAL_HAND.includes(v)) { if (!(await casualHandAct(name, v))) dropSnapshot(); render(); saveLocal(); return; }
   if (v === "land" || v === "mdfcland") {
     await playLand(name, "hand", v === "mdfcland");
   } else if (v === "channel") {
@@ -4386,8 +5157,8 @@ function payButtons(name, tail = "") {
   const c = C[name], verb = S.stack.length ? "Respond" : "Cast", out = [];
   const ph = parseCost(c.c);
   if (ph.phy) {
-    const rest = c.c.replace(/\{[WUBRG]\/P\}/, "");
-    out.push([`${verb}${tail}: ${rest ? rest + " + " : ""}2 life`, "pay:castlife", "primary"], [`${verb} paying ${rest}${ph.phy}`, "pay:cast"]);
+    const rest = c.c.replace(/\{[WUBRG]\/P\}/g, ""), k = ph.phyN || 1;
+    out.push([`${verb}${tail}: ${rest ? rest + " + " : ""}${2 * k} life`, "pay:castlife", "primary"], [`${verb} paying ${rest}${ph.phy.repeat(k)}`, "pay:cast"]);
   } else out.push([(S.stack.length ? "Cast in response" : "Cast") + tail, "pay:cast", "primary"]);
   if (c.free_if || (c.free_cmdr && commanderOut())) out.push(["Cast free (alt cost)", "pay:free"]);
   if (name === "Light Up the Stage" && S.turnStats.damage > 0) out.push(["Spectacle {R}", "pay:spectacle"]);
@@ -4400,6 +5171,7 @@ function payButtons(name, tail = "") {
   if (name === "Flare of Duplication" && S.bf.some(redSac)) out.push(["Sacrifice a nontoken red creature", "pay:flare"]);
   if (c.morph) out.push(["Cast face down for {3} (morph)", "pay:morph"]);
   if (c.overload) out.push([`Overload {${c.overload}}`, "pay:overload"]);
+  if (S.bf.some(q => ident(q) === "Dracogenesis" && !q.frog) && cardTy(name, "Dragon")) out.push(["Cast free (Dracogenesis)", "pay:free"]);
   if (name === "Tidal Bore" && S.bf.some(q => landTypesP(q).includes("I"))) out.push(["Return an Island you control (alt cost)", "pay:bore"]);
   return out;
 }
@@ -4460,7 +5232,7 @@ function redSac(p) { return isCreatureP(p) && !p.token && cardColors(ident(p)).i
 async function playLand(name, from, asLand) {
   if (S.oppTurn != null) { dropSnapshot(); toast("Lands are played on your own turn.", "warn"); return; }
   if (S.stack.length) { dropSnapshot(); toast("Lands can only be played while the stack is empty.", "warn"); return; }
-  const drops = 1 + countBf(AESI);   // Aesi: an additional land each turn
+  const drops = landDrops();   // Aesi, Wayward Swordtooth: an additional land each turn
   if ((S.landsPlayed ?? (S.landDrop ? 1 : 0)) >= drops) toast(drops > 1 ? `You already played ${drops} lands this turn (logged anyway).` : "You already played a land this turn (logged anyway).", "warn");
   if (from === "hand") S.hand.splice(S.hand.indexOf(name), 1); else if (from === "gy") S.gy.splice(S.gy.lastIndexOf(name), 1); else takeExile(name);
   S.landDrop = true; S.landsPlayed = (S.landsPlayed ?? 0) + 1;
@@ -4584,6 +5356,7 @@ async function bfMenu(uid) {
   if (ident(p) === URZA_SAGA && p.sagaConstruct && !p.tapped && !mooned(p)) btns.push(["{2}, tap: create a Construct", "construct"]);
   kodamaButtons(p, btns);
   troiButtons(p, btns);
+  casualButtons(p, btns);
   btns.push(["Make a token copy", "token"], ["Return to hand", "hand"], ["Sacrifice / dies", "die"], ["Exile", "exile"], ["Cancel", null]);
   const v = await openSheet(`${isRalPW(p) ? "Ral, Leyline Prodigy · loyalty " + (p.loyalty ?? 0) : p.flipped && p.name === BIRGI ? HARNFEL : short(p.name)}${p.copyOf && p.copyOf !== p.name ? " as " + short(p.copyOf) : ""}${p.token ? (group.length > 1 ? ` (${group.length} tokens; single actions use one)` : " (token)") : ""}`, null, btns);
   if (!v) return;
@@ -4719,6 +5492,7 @@ async function bfMenu(uid) {
     log("Tavern Scoundrel", { sacrificed: permLabel(t), tapped: pay.tapped });
     await pushAbility("abFlip", { src: uid });
   }
+  else if (CASUAL_ACTS.includes(v)) { if (!(await casualPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (TROI_ACTS.includes(v.split(":")[0])) { if (!(await troiPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (KODAMA_ACTS.includes(v)) { if (!(await kodamaPermAct(p, v))) { dropSnapshot(); render(); return; } }
   else if (ZADA_ACTS.includes(v)) { if (!(await zadaPermAct(p, v))) { dropSnapshot(); render(); return; } }
@@ -4767,7 +5541,7 @@ async function bfMenu(uid) {
 async function zoneMenu(zone, name) {
   const c = C[name]; const btns = [];
   if (zone === "gy") {
-    if (onBf(BREACH) && c.k !== "land") { if (parseCost(c.c).phy) btns.push(["Escape for 2 life", "escapelife", "primary"]); btns.push(["Escape (Breach)" + (parseCost(c.c).phy ? " paying mana" : ""), "escape", parseCost(c.c).phy ? "" : "primary"]); }
+    if ((onBf(BREACH) || (jurassic() && cardTy(name, "Dinosaur"))) && c.k !== "land") { if (parseCost(c.c).phy) btns.push(["Escape for 2 life", "escapelife", "primary"]); btns.push(["Escape (Breach)" + (parseCost(c.c).phy ? " paying mana" : ""), "escape", parseCost(c.c).phy ? "" : "primary"]); }
     if (hasFlashback(name)) btns.push([`Flashback {${fbCost(name)}}`, "flashback", "primary"]);
     if (name === "Nature's Rhythm") btns.push(["Harmonize {X}{G}{G}{G}{G}", "harmonize", "primary"]);
     if (S.ywill === S.turn) btns.unshift(...(c.k === "land" ? [["Play land (Yawgmoth's Will)", "ywland", "primary"]] : payButtons(name, " (Yawgmoth's Will)").map(b => [b[0], "yw" + b[1], b[2]])));
@@ -5218,7 +5992,7 @@ function engineSummary() {
   if (ks) bits.push(`Kodama ×${ks}: each permanent entering puts one in`);
   if (ashayaOn()) bits.push(`Ashaya: creatures are Forests (${S.bf.filter(isLandP).length} lands)`);
   if (greenPerCreature()) bits.push(`+${greenPerCreature()}G per creature tapped for mana`);
-  if (countBf(AESI)) bits.push(`${1 + countBf(AESI)} land drops (${S.landsPlayed || 0} used)`);
+  if (landDrops() > 1) bits.push(`${landDrops()} land drops (${S.landsPlayed || 0} used)`);
   if ((S.phased || []).length) bits.push(`phased out: ${S.phased.map(permLabel).join(", ")}`);
   if (S.tezEmblem) bits.push(`Tezzeret emblem ×${S.tezEmblem}`);
   if (troiOut()) bits.push(S.oppTurn != null ? `Troi: opponent ${S.oppTurn + 1}'s turn, ${S.opp[S.oppTurn].hand} cards in hand` : "Troi: passing the turn plays each opponent's turn");
@@ -5286,7 +6060,7 @@ async function zoneViewer(z) {
     }
     const out = [];
     if (S.ywill === S.turn) out.push(...(c.k === "land" ? [["Play (Yawgmoth's Will)", "ywland"]] : payButtons(n, " (Yawgmoth's Will)").map(b => [b[0], "yw" + b[1]])));
-    if (onBf(BREACH) && c.k !== "land" && S.gy.length > 3) out.push(["Escape", "escape"]);
+    if ((onBf(BREACH) || (jurassic() && cardTy(n, "Dinosaur"))) && c.k !== "land" && S.gy.length > 3) out.push(["Escape", "escape"]);
     if (hasFlashback(n)) out.push([`Flashback {${fbCost(n)}}`, "flashback"]);
     if (n === "Nature's Rhythm") out.push(["Harmonize", "harmonize"]);
     return out;
@@ -5539,7 +6313,7 @@ function runAct(act) {
   if (act === "poolclear") { snapshotUndo(); S.pool = emptyPool(); S.rpool = []; if (S.inf) for (const k of POOL_KEYS) S.inf[k] = false; log("pool emptied"); render(); return; }
   if (act === "handL" || act === "handR") { const h = $("hand"); h.scrollBy({ left: (act === "handL" ? -1 : 1) * h.clientWidth * 0.8 }); return; }
   if (kind === "pool") { snapshotUndo(); const [col, d] = arg.split(","); if (S.inf && S.inf[col] && +d < 0) { S.inf[col] = false; log("infinite " + col + " cleared"); render(); return; } S.pool[col] = Math.max(0, S.pool[col] + +d); if (+d > 0) S.turnStats.manaMade += +d; log("pool " + (+d > 0 ? "+" : "−") + col); render(); return; }
-  if (kind === "treas") { snapshotUndo(); if (arg === "-" && S.inf && S.inf.T) { S.inf.T = false; log("infinite Treasures cleared"); render(); return; } if (arg === "+") addTreasure(1); else if (arg === "-") S.treasures = Math.max(0, S.treasures - 1); else if (S.treasures) { S.treasures--; addMana("A", 1); } log("treasure " + arg); render(); return; }
+  if (kind === "treas") { snapshotUndo(); if (arg === "-" && S.inf && S.inf.T) { S.inf.T = false; log("infinite Treasures cleared"); render(); return; } if (arg === "+") addTreasure(1); else if (arg === "-") S.treasures = Math.max(0, S.treasures - 1); else if (S.treasures) { S.treasures--; addMana("A", treasureAmt()); } log("treasure " + arg); render(); return; }
   if (kind === "life") { snapshotUndo(); S.life += +arg; render(); return; }
   if (kind === "opp") { snapshotUndo(); const [what, d] = arg.split(","); const o = S.opp[S.target]; if (what === "life" && +d < 0) { oppLoses(S.target, -d); o.life = Math.max(0, o.life); } else o[what] = Math.max(0, o[what] + +d); log(`opponent ${S.target + 1} ${what} ${d}`); render(); return; }
   if (kind === "k") { S.kDelta += +arg; render(); return; }
